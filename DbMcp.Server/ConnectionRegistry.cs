@@ -41,7 +41,9 @@ public static class ConnectionRegistry
         }
         catch (InvalidDataException ex)
         {
-            throw new InvalidOperationException($"Connections file is not valid JSON: {path}{Where(ex)}", ex);
+            // Not chained: the parser's own message quotes the character it stopped at, which can sit
+            // inside a password, and the fatal log prints the whole exception chain.
+            throw new InvalidOperationException($"Connections file is not valid JSON: {path}{Where(ex)}");
         }
 
         return FromSection(root.GetSection(SectionName), path);

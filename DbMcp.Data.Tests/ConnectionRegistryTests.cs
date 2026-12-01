@@ -98,6 +98,19 @@ public class ConnectionRegistryTests : IDisposable
     }
 
     [Fact]
+    public void A_parse_error_inside_a_password_does_not_quote_it_anywhere_in_the_exception()
+    {
+        // \q is not a JSON escape, so the parser stops on the q inside the password.
+        var path = WriteFile(Connections(""" "pg": { "Engine": "Postgres", "ConnectionString": "Password=se\qret" } """));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+
+        Assert.Null(ex.InnerException);
+        Assert.Contains("line 1", ex.Message);
+        Assert.DoesNotContain("'q'", ex.ToString());
+    }
+
+    [Fact]
     public void An_empty_file_fails_loudly()
     {
         var path = WriteFile("");
