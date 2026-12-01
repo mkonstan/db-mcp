@@ -1,0 +1,47 @@
+{
+  "manifest_version": "0.3",
+  "name": "dbmcp",
+  "display_name": "Database MCP",
+  "version": "0.0.0",
+  "description": "Introspect and query SQL Server and PostgreSQL databases from Claude.",
+  "long_description": "Lists connections, schemas and tables, describes a table's columns, keys and indexes, runs read-only queries, and runs DDL/DML statements or .sql files. Connections come from a JSON file you choose: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" | \"SqlServer\", \"ConnectionString\": \"...\" } } }.",
+  "author": {
+    "name": "mkonstan",
+    "url": "https://github.com/mkonstan"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mkonstan/db-mcp"
+  },
+  "homepage": "https://github.com/mkonstan/db-mcp",
+  "support": "https://github.com/mkonstan/db-mcp/issues",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/DbMcp.Server.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/DbMcp.Server.exe",
+      "args": ["--connections", "${user_config.connections_file}"]
+    }
+  },
+  "tools": [
+    { "name": "list_connections", "description": "Show all configured database connections (alias, engine, database name)." },
+    { "name": "list_schemas", "description": "List schemas in a database." },
+    { "name": "list_tables", "description": "List tables and views with approximate row counts." },
+    { "name": "describe_table", "description": "Get columns, primary keys, indexes and foreign keys for a table." },
+    { "name": "execute_query", "description": "Run a read-only SELECT query; returns { query, results: [ { fields, rows, row_count } ] }." },
+    { "name": "execute_nonquery", "description": "Run DDL/DML statements (CREATE, INSERT, UPDATE, DELETE, ALTER, DROP), optionally split into batches and in one transaction." },
+    { "name": "execute_script", "description": "Execute a .sql file, transactional by default." }
+  ],
+  "keywords": ["database", "sql", "sql server", "postgresql", "query", "schema"],
+  "compatibility": {
+    "platforms": ["win32"]
+  },
+  "user_config": {
+    "connections_file": {
+      "type": "file",
+      "title": "Connections file",
+      "description": "JSON file listing your connections: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" or \"SqlServer\", \"ConnectionString\": \"...\" } } }. It stays on your computer; the extension reads it at start.",
+      "required": true
+    }
+  }
+}

@@ -2,6 +2,7 @@
 bin/
 obj/
 publish/
+artifacts/
 
 # Local dev secrets (the locked carve-out). The BASE appsettings.json is NOT
 # ignored — the published server needs it at runtime and the source commits it.

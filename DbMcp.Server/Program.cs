@@ -64,9 +64,21 @@ try
     // reach stdout. Do NOT 'add back' console logging. See mcp-dotnet KB §2.2.
     builder.Logging.ClearProviders();
 
-    builder.Services.AddSerilog((services, lc) => lc
-        .ReadFrom.Configuration(builder.Configuration)
-        .Enrich.FromLogContext());
+    // The extension package ships no appsettings.json (its connections come from
+    // --connections), so with no Serilog section the bootstrap logger's sinks are
+    // set here: stderr + a daily file, never stdout. With a section, appsettings
+    // decides exactly as before.
+    var serilogConfigured = builder.Configuration.GetSection("Serilog").Exists();
+    builder.Services.AddSerilog((services, lc) =>
+    {
+        lc.ReadFrom.Configuration(builder.Configuration).Enrich.FromLogContext();
+        if (!serilogConfigured)
+            lc.MinimumLevel.Information()
+                .WriteTo.Console(
+                    outputTemplate: "{Timestamp:HH:mm:ss} [{Level:u3}] {Message:lj}{NewLine}{Exception}",
+                    standardErrorFromLevel: LogEventLevel.Verbose)
+                .WriteTo.File(Path.Combine(exeDir, "logs", "dbmcp-.log"), rollingInterval: RollingInterval.Day);
+    });
 
     builder.Services
         .AddMcpServer(options =>
