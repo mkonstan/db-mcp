@@ -63,6 +63,7 @@ public static class Installer
         if (args.Length == 0) { exitCode = 0; return false; }   // no verb -> run the server
         var first = args[0];
         if (!first.StartsWith('-')) { exitCode = 0; return false; }   // bare arg -> run the server
+        if (ServerArguments.IsServerOption(first)) { exitCode = 0; return false; }   // server option -> run the server
         var verb = first.TrimStart('-');
         if (Verbs.TryGetValue(verb, out var handler)) { exitCode = handler(); return true; }
         Console.WriteLine($"Unknown command '{first}'. Valid: {string.Join(", ", Verbs.Keys.Select(v => "-" + v))}.\nRun with no arguments to start the MCP server.");

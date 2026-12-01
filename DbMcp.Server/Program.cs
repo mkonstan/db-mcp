@@ -25,6 +25,9 @@ if (Installer.TryHandleCli(args, out var cliExitCode))
 // the running assembly's directory (with a trailing separator) and is never
 // null, so it is used directly — no Path.GetDirectoryName(...)! wrapper, which
 // only worked by luck of the trailing separator. See mcp-dotnet KB §17.7.
+// The launch directory is kept first: a relative --connections path means relative to where
+// the server was started, not to the exe folder it switches to here.
+var launchDir = Directory.GetCurrentDirectory();
 var exeDir = AppContext.BaseDirectory;
 Directory.SetCurrentDirectory(exeDir);
 
@@ -44,7 +47,8 @@ Log.Logger = new LoggerConfiguration()
 
 try
 {
-    var builder = Host.CreateApplicationBuilder(args);
+    var arguments = ServerArguments.Parse(args, launchDir);
+    var builder = Host.CreateApplicationBuilder(arguments.HostArgs);
 
     // Belt-and-suspenders with Directory.SetCurrentDirectory above: the JSON
     // config provider resolves appsettings.json via ContentRootPath, which
@@ -95,16 +99,14 @@ try
         .WithTools<SchemaTools>()
         .WithTools<QueryTools>();
 
-    // Eager, fail-loud config binding (§19.1): a missing/empty connection
+    // Eager, fail-loud config binding (§19.1): a missing/empty/incomplete connection
     // registry is a config error that must stop the server at boot — not yield
-    // a server whose every tool call fails. Verbatim from the source host.
-    var connections = builder.Configuration
-        .GetSection("Connections")
-        .Get<Dictionary<string, ConnectionEntry>>()
-        ?? throw new InvalidOperationException("No 'Connections' section found in appsettings.json");
-
-    if (connections.Count == 0)
-        throw new InvalidOperationException("At least one connection must be configured in 'Connections'");
+    // a server whose every tool call fails. With --connections the file is the
+    // only source; otherwise appsettings.json, as before.
+    var connectionsSource = arguments.ConnectionsFile ?? "appsettings.json";
+    var connections = arguments.ConnectionsFile is { } connectionsFile
+        ? ConnectionRegistry.FromFile(connectionsFile)
+        : ConnectionRegistry.FromSection(builder.Configuration.GetSection("Connections"), connectionsSource);
 
     var resilienceSettings = builder.Configuration
         .GetSection("Resilience")
@@ -133,7 +135,7 @@ try
 
     // Safe to log here — Serilog routes to stderr+file only. No app.Urls banner:
     // stdio has no bound address.
-    Log.Information("dbmcp stdio server starting — {Count} connections", connections.Count);
+    Log.Information("dbmcp stdio server starting — {Count} connections from {Source}", connections.Count, connectionsSource);
 
     await host.RunAsync();
     // The -register/-unregister CLI path returns above; the synthesized entry point
