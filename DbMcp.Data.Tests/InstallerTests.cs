@@ -242,4 +242,75 @@ public class InstallerTests : IDisposable
         Assert.False(handled);
         Assert.Equal(0, exit);
     }
+
+    // --- ConfigPaths: every Claude Desktop config, Roaming and Local (Max, 2026-12-01 20:48) ---
+
+    private string Dir(params string[] parts)
+    {
+        var dir = Path.Combine([_tempDir, .. parts]);
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    private string Config(params string[] parts)
+    {
+        var path = Path.Combine(Dir(parts), "claude_desktop_config.json");
+        File.WriteAllText(path, "{}");
+        return path;
+    }
+
+    [Fact]
+    public void ConfigPaths_finds_the_configs_seen_on_a_real_machine_in_roaming_local_and_the_store_package()
+    {
+        var roaming = Config("Roaming", "Claude");
+        var local3p = Config("Local", "Claude-3p");
+        var store3p = Config("Local", "Packages", "Claude_pzs8sxrjxfjjc", "LocalCache", "Roaming", "Claude-3p");
+
+        var found = Installer.ConfigPaths(Path.Combine(_tempDir, "Roaming"), Path.Combine(_tempDir, "Local"));
+
+        Assert.Equal(new[] { roaming, local3p, store3p }.Order(), found.Order());
+    }
+
+    [Fact]
+    public void ConfigPaths_finds_a_config_in_the_store_package_local_folder()
+    {
+        var storeLocal = Config("Local", "Packages", "Claude_x", "LocalCache", "Local", "Claude");
+
+        var found = Installer.ConfigPaths(Path.Combine(_tempDir, "Roaming"), Path.Combine(_tempDir, "Local"));
+
+        Assert.Equal([storeLocal], found);
+    }
+
+    [Fact]
+    public void ConfigPaths_offers_the_classic_roaming_folders_even_before_they_hold_a_config()
+    {
+        Dir("Roaming", "Claude");
+        Dir("Local", "Packages", "Claude_x", "LocalCache", "Roaming", "Claude");
+
+        var found = Installer.ConfigPaths(Path.Combine(_tempDir, "Roaming"), Path.Combine(_tempDir, "Local"));
+
+        Assert.Equal(2, found.Count);
+        Assert.All(found, p => Assert.EndsWith(Path.Combine("Claude", "claude_desktop_config.json"), p));
+    }
+
+    [Fact]
+    public void ConfigPaths_skips_local_claude_folders_that_hold_no_config()
+    {
+        // Seen in Local AppData: the program folder and others with no config; writing one there is read by nothing.
+        Dir("Local", "Claude");
+        Dir("Local", "ClaudeDesktop");
+        Dir("Local", "Claude-Data");
+        Dir("Local", "Claude Nest-3p");
+        Dir("Roaming", "Claude-Other");
+
+        var found = Installer.ConfigPaths(Path.Combine(_tempDir, "Roaming"), Path.Combine(_tempDir, "Local"));
+
+        Assert.Empty(found);
+    }
+
+    [Fact]
+    public void ConfigPaths_with_no_appdata_folders_finds_nothing()
+    {
+        Assert.Empty(Installer.ConfigPaths(Path.Combine(_tempDir, "absent-r"), Path.Combine(_tempDir, "absent-l")));
+    }
 }

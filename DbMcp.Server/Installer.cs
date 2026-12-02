@@ -134,16 +134,48 @@ public static class Installer
 
     internal static IReadOnlyList<string> ConfigPaths() => ConfigPaths(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
 
+    /// <summary>Every Claude Desktop config on this machine: the classic <c>Claude</c> folders, plus any
+    /// <c>Claude*</c> folder in Roaming or Local AppData (or inside a Store package) that already holds a config.</summary>
+    /// <remarks>
+    /// <para>
+    /// WHY both AppData roots and any <c>Claude*</c> name: Claude Desktop is not always in Roaming\Claude. A
+    /// variant keeps its config in Local AppData (seen 2026-12-01: <c>%LOCALAPPDATA%\Claude-3p</c>), and the
+    /// Store (MSIX) package redirects AppData into <c>Packages\Claude_*\LocalCache\Roaming|Local</c>, again with
+    /// <c>Claude-3p</c> beside <c>Claude</c>. Only Roaming\Claude was searched before, so those installs were missed
+    /// (Max, 2026-12-01 20:48).
+    /// </para>
+    /// <para>
+    /// A <c>Claude*</c> folder other than the classic one counts only when it already holds a config: Local AppData
+    /// also has <c>Claude</c> (the program itself), <c>ClaudeDesktop</c>, <c>Claude-Data</c> and others, and a new
+    /// config written into one of those would be read by nothing.
+    /// </para>
+    /// </remarks>
     internal static IReadOnlyList<string> ConfigPaths(string appData, string localAppData)
     {
         var paths = new List<string>();
-        var classicDir = Path.Combine(appData, "Claude");
-        if (Directory.Exists(classicDir)) paths.Add(Path.Combine(classicDir, ConfigFileName));
+        AddFrom(appData, classic: true);
+        AddFrom(localAppData, classic: false);
         var packagesRoot = Path.Combine(localAppData, "Packages");
         if (Directory.Exists(packagesRoot))
             foreach (var pkgDir in Directory.EnumerateDirectories(packagesRoot, "Claude_*"))
-            { var d = Path.Combine(pkgDir, "LocalCache", "Roaming", "Claude"); if (Directory.Exists(d)) paths.Add(Path.Combine(d, ConfigFileName)); }
+            {
+                AddFrom(Path.Combine(pkgDir, "LocalCache", "Roaming"), classic: true);
+                AddFrom(Path.Combine(pkgDir, "LocalCache", "Local"), classic: false);
+            }
         return paths.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        // classic: a Roaming-style root, where Claude\ is Claude Desktop's own folder even before it has a config.
+        void AddFrom(string root, bool classic)
+        {
+            if (!Directory.Exists(root)) return;
+            var classicDir = Path.Combine(root, "Claude");
+            if (classic && Directory.Exists(classicDir)) paths.Add(Path.Combine(classicDir, ConfigFileName));
+            foreach (var dir in Directory.EnumerateDirectories(root, "Claude*"))
+            {
+                var config = Path.Combine(dir, ConfigFileName);
+                if (File.Exists(config)) paths.Add(config);
+            }
+        }
     }
 
     internal static string ClassicConfigPath() => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claude", ConfigFileName);
