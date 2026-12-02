@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mkonstan/db-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/mkonstan/db-mcp/actions/workflows/ci.yml)
 
-A self-contained **stdio** MCP server for multi-engine database introspection and query execution. Supports **PostgreSQL** and **SQL Server** via named connections. stdio transport only (`WithStdioServerTransport()`) — no HTTP, REST, or web surface.
+A self-contained **stdio** MCP server for multi-engine database introspection and query execution. Supports **SQL Server**, **PostgreSQL** and **Snowflake** via named connections; each engine is its own package ([docs/ENGINES.md](docs/ENGINES.md)). stdio transport only (`WithStdioServerTransport()`) — no HTTP, REST, or web surface.
 
 ## Tools
 
@@ -20,7 +20,7 @@ A self-contained **stdio** MCP server for multi-engine database introspection an
 
 ## Configure connections
 
-Connections live under `Connections` in `DbMcp.Server/appsettings.json`. The repo ships a single placeholder (`tempdb-sql`) — replace it with your own. Each entry needs an `Engine` (`Postgres` or `SqlServer`) and a `ConnectionString`:
+Connections live under `Connections` in `DbMcp.Server/appsettings.json`. The repo ships a single placeholder (`tempdb-sql`) — replace it with your own. Each entry needs an `Engine` (`Postgres`, `SqlServer` or `Snowflake`) and a `ConnectionString`:
 
 ```json
 "Connections": {
@@ -63,6 +63,7 @@ In a stdio MCP server, **stdout carries the JSON-RPC frame**. ALL logging goes t
 
 ## Design notes
 
+- **Engines:** a driver-free `DbMcp.Core` plus one package per engine, registered in `Program.cs` with `AddEngine`; a new engine is its package plus one line. See [docs/ENGINES.md](docs/ENGINES.md).
 - **Magic-free:** no row cap, no query rewriting, no result truncation. `execute_query` returns whatever the query produced, bounded only by a wall-clock command timeout (default 43s). Bound large queries yourself with `TOP`/`LIMIT`.
 - **Resilience:** retry is off by default; a Polly timeout is staggered just outside the command timeout so the database engine cancels the query first and raises a normal timeout error.
 - **SQL Server local dev:** connection strings use `Encrypt=False` by default — adjust for your environment.
