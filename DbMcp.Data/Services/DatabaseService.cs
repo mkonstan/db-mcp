@@ -80,7 +80,8 @@ public sealed class DatabaseService
             {
                 ["name"] = alias,
                 ["engine"] = entry.Engine.ToString(),
-                ["database"] = entry.GetDatabaseName()
+                ["database"] = entry.GetDatabaseName(),
+                ["dialect"] = _engines[alias].Dialect
             });
         }
         return result;

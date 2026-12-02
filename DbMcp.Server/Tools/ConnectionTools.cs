@@ -13,7 +13,7 @@ public sealed class ConnectionTools
     public ConnectionTools(DatabaseService db) => _db = db;
 
     [McpServerTool(ReadOnly = true, Destructive = false, Idempotent = true),
-     Description("List all configured database connections. Returns connection alias, engine type, and database name. Call this first to discover available connections.")]
+     Description("List all configured database connections. Returns connection alias, engine type, database name, and the SQL dialect to write for it (T-SQL, PostgreSQL or Snowflake SQL). Call this first to discover available connections.")]
     public Task<string> ListConnections()
     {
         return ToolHelper.RunAsync(() =>

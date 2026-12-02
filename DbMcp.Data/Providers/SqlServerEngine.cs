@@ -9,6 +9,11 @@ namespace DbMcp.Data.Providers;
 
 public sealed class SqlServerEngine : IDbEngine
 {
+    public string Dialect =>
+        "Microsoft SQL Server: write T-SQL. Use TOP n (not LIMIT), [square brackets] for identifiers, GETDATE(), "
+        + "ISNULL/COALESCE; tables are schema.table (default schema dbo). In execute_nonquery/execute_script, "
+        + "pass batchSeparator \"GO\" to run scripts with GO lines.";
+
     public DbConnection CreateConnection(string connectionString)
         => new SqlConnection(connectionString);
 

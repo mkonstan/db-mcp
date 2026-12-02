@@ -9,6 +9,11 @@ namespace DbMcp.Data.Providers;
 
 public sealed class PostgresEngine : IDbEngine
 {
+    public string Dialect =>
+        "PostgreSQL: write PostgreSQL SQL (procedural code is PL/pgSQL). Use LIMIT n, \"double quotes\" for "
+        + "identifiers (unquoted names fold to lower case), now(), ::type casts, ILIKE for case-insensitive match; "
+        + "tables are schema.table (default schema public).";
+
     public DbConnection CreateConnection(string connectionString)
         => new NpgsqlConnection(connectionString);
 

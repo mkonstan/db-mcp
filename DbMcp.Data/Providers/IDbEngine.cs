@@ -7,6 +7,10 @@ namespace DbMcp.Data.Providers;
 
 public interface IDbEngine
 {
+    /// <summary>What database this is and which SQL dialect to write for it, shown with each connection in
+    /// list_connections so the model writes the right SQL on the first try (Max, 2026-12-01 22:17).</summary>
+    string Dialect { get; }
+
     DbConnection CreateConnection(string connectionString);
     string ListSchemasSql { get; }
     string ListTablesSql(string? schema);

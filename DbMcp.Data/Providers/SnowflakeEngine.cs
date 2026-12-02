@@ -30,6 +30,12 @@ namespace DbMcp.Data.Providers;
 /// </remarks>
 public sealed partial class SnowflakeEngine : IDbEngine
 {
+    public string Dialect =>
+        "Snowflake: write Snowflake SQL. Unquoted identifiers fold to UPPER case (\"double quotes\" keep case); "
+        + "use LIMIT n, QUALIFY for window filters, CURRENT_TIMESTAMP(), :: or TRY_CAST casts, and "
+        + "LATERAL FLATTEN / col:path for semi-structured VARIANT data; tables are database.schema.table. "
+        + "Queries run on the connection's warehouse.";
+
     public DbConnection CreateConnection(string connectionString)
         => new SnowflakeDbConnection { ConnectionString = connectionString };
 

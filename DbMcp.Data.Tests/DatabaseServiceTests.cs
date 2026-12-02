@@ -186,4 +186,18 @@ public class DatabaseServiceTests
         await Assert.ThrowsAsync<NoConnectionsException>(
             () => svc.ExecuteQueryAsync("anything", "SELECT 1", CancellationToken.None));
     }
+
+    // --- Each connection says which SQL dialect to write (Max, 2026-12-01 22:17) ---
+
+    [Theory]
+    [InlineData(DatabaseEngine.SqlServer, "Server=x;Database=d", "T-SQL")]
+    [InlineData(DatabaseEngine.Postgres, "Host=x;Database=d", "PostgreSQL")]
+    [InlineData(DatabaseEngine.Snowflake, "account=a;user=u;db=d", "Snowflake SQL")]
+    public void List_connections_names_the_dialect_for_each_engine(DatabaseEngine engine, string connectionString, string dialect)
+    {
+        var svc = CreateService(new() { ["c"] = new() { Engine = engine, ConnectionString = connectionString } });
+
+        var only = Assert.Single(svc.ListConnections());
+        Assert.Contains(dialect, (string)only["dialect"]!);
+    }
 }

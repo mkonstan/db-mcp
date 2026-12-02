@@ -24,7 +24,7 @@
     }
   },
   "tools": [
-    { "name": "list_connections", "description": "Show all configured database connections (alias, engine, database name)." },
+    { "name": "list_connections", "description": "Show all configured database connections (alias, engine, database name, and the SQL dialect to write for each)." },
     { "name": "list_schemas", "description": "List schemas in a database." },
     { "name": "list_tables", "description": "List tables and views with approximate row counts." },
     { "name": "describe_table", "description": "Get columns, primary keys, indexes and foreign keys for a table." },

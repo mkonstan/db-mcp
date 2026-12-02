@@ -93,10 +93,10 @@ try
             options.ServerInstructions = """
                 Database MCP — multi-engine database introspection and query execution.
 
-                IMPORTANT: Call list_connections first to discover available database connections.
+                IMPORTANT: Call list_connections first to discover available database connections and which SQL dialect each one speaks.
 
                 Tool overview:
-                - list_connections: Show all configured database connections (alias, engine, database name)
+                - list_connections: Show all configured database connections (alias, engine, database name, and the SQL dialect to write for each)
                 - list_schemas: List schemas in a database
                 - list_tables: List tables and views with approximate row counts
                 - describe_table: Get columns, primary keys, indexes, and foreign keys for a table
