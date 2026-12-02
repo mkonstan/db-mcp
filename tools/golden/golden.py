@@ -18,18 +18,6 @@ exe, conn_file, out_path = sys.argv[1:]
 here = os.path.dirname(os.path.abspath(__file__))
 script_file = os.path.join(here, "fixture-script.sql")
 
-# Fields whose value legitimately differs between runs; replaced before writing. Kept short and named.
-VOLATILE = ("elapsed", "duration", "elapsed_ms")
-
-
-def mask(node):
-    if isinstance(node, dict):
-        return {k: ("<masked>" if k in VOLATILE else mask(v)) for k, v in node.items()}
-    if isinstance(node, list):
-        return [mask(v) for v in node]
-    return node
-
-
 class Server:
     """One DbMcp.Server process spoken to over stdio; every process started here ends here (F10)."""
 
@@ -37,11 +25,12 @@ class Server:
         self.p = subprocess.Popen([exe, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                   creationflags=subprocess.CREATE_NO_WINDOW, text=True, encoding="utf-8")
         self.lines, self.n = queue.Queue(), 0
-        threading.Thread(target=lambda: [self.lines.put(l) for l in self.p.stdout], daemon=True).start()
+        # stdout read as bytes and decoded strictly, so no newline translation or decoding fallback can hide a change.
+        threading.Thread(target=lambda: [self.lines.put(l.decode('utf-8')) for l in self.p.stdout.buffer], daemon=True).start()
         # stderr is the console log in the OEM code page, not UTF-8: drain it as bytes. A reader that dies on a
         # decode error stops draining, the pipe fills, and the server blocks mid-call (seen 2026-12-02 00:14).
         threading.Thread(target=lambda: [None for _ in self.p.stderr.buffer], daemon=True).start()
-        self.call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+        self.initialize, _ = self.call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                  "clientInfo": {"name": "golden", "version": "0"}})
         self.send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 
@@ -50,12 +39,14 @@ class Server:
         self.p.stdin.flush()
 
     def call(self, method, params):
+        """Returns the reply parsed and the exact line the server wrote."""
         self.n += 1
         self.send({"jsonrpc": "2.0", "id": self.n, "method": method, "params": params})
         while True:
-            m = json.loads(self.lines.get(timeout=90))
+            line = self.lines.get(timeout=90)
+            m = json.loads(line)
             if m.get("id") == self.n:
-                return m
+                return m, line.rstrip("\n")
 
     def close(self):
         try:
@@ -93,63 +84,67 @@ INSERT INTO dbo.item VALUES
   (2, 'two', NULL, NULL, NULL, 0, NULL);
 INSERT INTO dbo.child VALUES (10, 1), (11, 1);"""
 
-CALLS = [
-    ("tools/list", {}),
-    ("list_connections", {}),
+CALLS = [  # (tool, arguments, must succeed)
+    ("tools/list", {}, True),
+    ("list_connections", {}, True),
     ("execute_nonquery", {"connection": "golden_master", "useTransaction": False,
-                          "query": "IF DB_ID('DBMCP_GOLDEN') IS NULL CREATE DATABASE DBMCP_GOLDEN;"}),
-    ("execute_nonquery", {"connection": "golden", "batchSeparator": "GO", "query": SETUP}),
-    ("list_schemas", {"connection": "golden"}),
-    ("list_tables", {"connection": "golden", "schema": "dbo"}),
-    ("list_tables", {"connection": "golden"}),
-    ("describe_table", {"connection": "golden", "table": "item", "schema": "dbo"}),
-    ("describe_table", {"connection": "golden", "table": "child"}),
-    ("describe_table", {"connection": "golden", "table": "no_such_table", "schema": "dbo"}),
-    ("execute_query", {"connection": "golden", "query": "SELECT * FROM dbo.item ORDER BY id"}),
+                          "query": "IF DB_ID('DBMCP_GOLDEN') IS NULL CREATE DATABASE DBMCP_GOLDEN;"}, True),
+    ("execute_nonquery", {"connection": "golden", "batchSeparator": "GO", "query": SETUP}, True),
+    ("list_schemas", {"connection": "golden"}, True),
+    ("list_tables", {"connection": "golden", "schema": "dbo"}, True),
+    ("list_tables", {"connection": "golden"}, True),
+    ("describe_table", {"connection": "golden", "table": "item", "schema": "dbo"}, True),
+    ("describe_table", {"connection": "golden", "table": "child"}, True),
+    ("describe_table", {"connection": "golden", "table": "no_such_table", "schema": "dbo"}, True),
+    ("execute_query", {"connection": "golden", "query": "SELECT * FROM dbo.item ORDER BY id"}, True),
     ("execute_query", {"connection": "golden",
-                       "query": "SELECT COUNT(*) AS n FROM dbo.child; SELECT TOP 1 name FROM dbo.item ORDER BY id"}),
-    ("execute_query", {"connection": "golden", "query": "SELECT * FROM dbo.item WHERE 1 = 0"}),
-    ("execute_query", {"connection": "golden", "query": "SELEC broken"}),
-    ("execute_query", {"connection": "no_such_alias", "query": "SELECT 1"}),
-    ("execute_query", {"connection": "golden", "query": ""}),
-    ("execute_nonquery", {"connection": "golden", "query": "UPDATE dbo.item SET label = N'x' WHERE id = 2"}),
+                       "query": "SELECT COUNT(*) AS n FROM dbo.child; SELECT TOP 1 name FROM dbo.item ORDER BY id"}, True),
+    ("execute_query", {"connection": "golden", "query": "SELECT * FROM dbo.item WHERE 1 = 0"}, True),
+    ("execute_query", {"connection": "golden", "query": "SELEC broken"}, False),
+    ("execute_query", {"connection": "no_such_alias", "query": "SELECT 1"}, False),
+    ("execute_query", {"connection": "golden", "query": ""}, False),
+    ("execute_nonquery", {"connection": "golden", "query": "UPDATE dbo.item SET label = N'x' WHERE id = 2"}, True),
     ("execute_nonquery", {"connection": "golden", "batchSeparator": "GO", "useTransaction": True,
-                          "query": "UPDATE dbo.item SET label = NULL WHERE id = 2;\nGO\nINSERT INTO dbo.child VALUES (10, 1);"}),
-    ("execute_nonquery", {"connection": "golden", "query": "SELECT 1 AS x"}),
-    ("execute_script", {"connection": "golden", "filePath": script_file, "batchSeparator": "GO"}),
-    ("execute_script", {"connection": "golden", "filePath": os.path.join(here, "missing.sql")}),
-    ("execute_query", {"connection": "golden", "query": "SELECT id, label FROM dbo.item ORDER BY id"}),
-    ("list_schemas", {"connection": "pg_down"}),
-    ("execute_query", {"connection": "pg_down", "query": "SELECT 1"}),
-    ("list_tables", {"connection": "sf_fake"}),
+                          "query": "UPDATE dbo.item SET label = NULL WHERE id = 2;\nGO\nINSERT INTO dbo.child VALUES (10, 1);"}, False),
+    ("execute_nonquery", {"connection": "golden", "query": "SELECT 1 AS x"}, True),
+    ("execute_script", {"connection": "golden", "filePath": script_file, "batchSeparator": "GO"}, True),
+    ("execute_script", {"connection": "golden", "filePath": os.path.join(here, "missing.sql")}, False),
+    ("execute_query", {"connection": "golden", "query": "SELECT id, label FROM dbo.item ORDER BY id"}, True),
+    ("list_schemas", {"connection": "pg_down"}, False),
+    ("execute_query", {"connection": "pg_down", "query": "SELECT 1"}, False),
+    ("list_tables", {"connection": "sf_fake"}, False),
 ]
 
 
 def run(server, calls, out):
-    for name, args in calls:
+    """Writes each server reply line exactly as received (no parsing, sorting or masking: the bytes are the contract),
+    and fails if a call's outcome is not the expected one, so two equally broken runs cannot match."""
+    for name, args, expect_ok in calls:
         if name == "tools/list":
-            reply = server.call("tools/list", args)
+            reply, line = server.call("tools/list", args)
         else:
-            reply = server.call("tools/call", {"name": name, "arguments": args})
-        reply.pop("id", None)
-        # A tool's text is JSON for successes; parse it so masking reaches inside, keep raw text otherwise.
-        for item in reply.get("result", {}).get("content", []):
-            try:
-                item["text"] = mask(json.loads(item["text"]))
-            except (ValueError, KeyError, TypeError):
-                pass
-        out.write(json.dumps({"call": name, "args": args, "reply": mask(reply)}, ensure_ascii=False, sort_keys=True) + "\n")
+            reply, line = server.call("tools/call", {"name": name, "arguments": args})
+        result = reply.get("result", {})
+        ok = "result" in reply and not result.get("isError")
+        # execute_nonquery reports a failed batch inside a success envelope ({"error": ...}); count that as failure.
+        if ok and name.startswith("execute_") and name != "execute_query":
+            ok = '"error"' not in result["content"][0]["text"][:20]
+        if ok != expect_ok:
+            sys.exit(f"UNEXPECTED OUTCOME: {name} {json.dumps(args)[:200]} expected {'success' if expect_ok else 'error'}: {line[:400]}")
+        out.write(json.dumps({"call": name, "args": args}, ensure_ascii=False) + "\n" + line + "\n")
 
 
 with open(out_path, "w", encoding="utf-8", newline="\n") as out:
     s = Server(["--connections", conn_file])
     try:
+        s.initialize["result"]["serverInfo"]["version"] = "<build version>"
+        out.write(json.dumps({"call": "initialize"}) + "\n" + json.dumps(s.initialize, ensure_ascii=False) + "\n")
         run(s, CALLS, out)
     finally:
         s.close()
     empty = Server(["--connections", ""])
     try:
-        run(empty, [("list_connections", {}), ("execute_query", {"connection": "golden", "query": "SELECT 1"})], out)
+        run(empty, [("list_connections", {}, False), ("execute_query", {"connection": "golden", "query": "SELECT 1"}, False)], out)
     finally:
         empty.close()
 print("wrote", out_path)

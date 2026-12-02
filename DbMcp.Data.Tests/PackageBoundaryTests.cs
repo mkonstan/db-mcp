@@ -21,6 +21,23 @@ public class PackageBoundaryTests
     public void Core_references_no_database_driver() =>
         Assert.Empty(DriversReferencedBy(typeof(DatabaseService).Assembly));
 
+    /// <remarks>The assembly check above misses a driver Core restores but never calls (an unused or transitive
+    /// package). Core's lock file lists every package it resolves, direct or transitive (GPT review, 2026-12-02).</remarks>
+    [Fact]
+    public void Core_restores_no_database_driver_even_transitively()
+    {
+        var lockFile = File.ReadAllText(Path.Combine(SolutionDirectory(), "DbMcp.Core", "packages.lock.json"));
+
+        Assert.All(Drivers, driver => Assert.DoesNotContain($"\"{driver}\"", lockFile, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string SolutionDirectory()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "db-mcp.sln"))) return dir.FullName;
+        throw new InvalidOperationException("db-mcp.sln not found above " + AppContext.BaseDirectory);
+    }
+
     [Theory]
     [InlineData(typeof(SqlServerEngine), "Microsoft.Data.SqlClient")]
     [InlineData(typeof(PostgresEngine), "Npgsql")]
