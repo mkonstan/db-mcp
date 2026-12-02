@@ -95,7 +95,7 @@ public class SnowflakeEngineTests
     public void A_configured_snowflake_connection_is_listed_with_its_engine()
     {
         var svc = new DatabaseService(
-            new() { ["sf"] = new() { Engine = DatabaseEngine.Snowflake, ConnectionString = "account=acme;user=u;password=p;db=SALES_DB" } },
+            new() { ["sf"] = new() { Engine = SnowflakeEngine.Name, ConnectionString = "account=acme;user=u;password=p;db=SALES_DB" } },
             TestEngines.All,
             NullLogger<DatabaseService>.Instance, new ResilienceSettings(), new DatabaseSettings());
 

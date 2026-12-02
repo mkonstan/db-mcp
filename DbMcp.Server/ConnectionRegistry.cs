@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DbMcp.Core.Configuration;
+using DbMcp.Core.Engines;
 using Microsoft.Extensions.Configuration;
 
 namespace DbMcp.Server;
@@ -13,9 +14,9 @@ namespace DbMcp.Server;
 /// fails is harder to diagnose than one that refuses to start.
 /// </para>
 /// <para>
-/// WHY not the configuration binder alone (what the server used before): it gives an entry without
-/// <c>Engine</c> the enum's first value, so a SQL Server connection missing that key silently became
-/// Postgres. Here a missing or unknown engine is an error.
+/// WHY not the configuration binder alone (what the server used before): it gave an entry without
+/// <c>Engine</c> the old engine enum's first value, so a SQL Server connection missing that key silently became
+/// Postgres. Here a missing engine, or one the host did not register, is an error.
 /// </para>
 /// <para>
 /// Messages never contain a connection string, nor any text from a file that does not parse (only its line
@@ -29,7 +30,7 @@ public static class ConnectionRegistry
     /// <summary>Reads the connections from a JSON file shaped like appsettings.json: <c>{ "Connections": { alias: { Engine, ConnectionString } } }</c>.</summary>
     /// <exception cref="FileNotFoundException">The file does not exist.</exception>
     /// <exception cref="InvalidOperationException">The file is not valid JSON, or a connection in it is incomplete.</exception>
-    public static Dictionary<string, ConnectionEntry> FromFile(string path)
+    public static Dictionary<string, ConnectionEntry> FromFile(string path, EngineRegistry engines)
     {
         if (!File.Exists(path))
             throw new FileNotFoundException($"Connections file not found: {path}", path);
@@ -46,7 +47,7 @@ public static class ConnectionRegistry
             throw new InvalidOperationException($"Connections file is not valid JSON: {path}{Where(ex)}");
         }
 
-        return FromSection(root.GetSection(SectionName), path);
+        return FromSection(root.GetSection(SectionName), path, engines);
     }
 
     /// <summary>The connections the server serves: those in appsettings.json plus those in the picked
@@ -66,15 +67,16 @@ public static class ConnectionRegistry
     /// </remarks>
     /// <param name="appsettings">The <c>Connections</c> section of appsettings.json.</param>
     /// <param name="connectionsFile">The picked connections file, or <see langword="null"/> when none was picked.</param>
+    /// <param name="engines">The engines the host registered; a connection naming any other engine is refused.</param>
     /// <exception cref="FileNotFoundException">The picked file does not exist.</exception>
     /// <exception cref="InvalidOperationException">A connection is incomplete, or the picked file is not valid JSON or
     /// has no connections.</exception>
-    public static ConnectionSet Load(IConfigurationSection appsettings, string? connectionsFile)
+    public static ConnectionSet Load(IConfigurationSection appsettings, string? connectionsFile, EngineRegistry engines)
     {
         var fromAppsettings = appsettings.GetChildren().Any()
-            ? FromSection(appsettings, AppsettingsName)
+            ? FromSection(appsettings, AppsettingsName, engines)
             : [];
-        var fromFile = connectionsFile is null ? [] : FromFile(connectionsFile);
+        var fromFile = connectionsFile is null ? [] : FromFile(connectionsFile, engines);
 
         // Configuration keys ignore case, so aliases that differ only in case are the same alias.
         var merged = new Dictionary<string, ConnectionEntry>(fromAppsettings, StringComparer.OrdinalIgnoreCase);
@@ -94,7 +96,7 @@ public static class ConnectionRegistry
     /// <param name="section">The <c>Connections</c> section.</param>
     /// <param name="source">Where the section came from, for error messages.</param>
     /// <exception cref="InvalidOperationException">The section is missing or empty, or a connection in it is incomplete.</exception>
-    public static Dictionary<string, ConnectionEntry> FromSection(IConfigurationSection section, string source)
+    public static Dictionary<string, ConnectionEntry> FromSection(IConfigurationSection section, string source, EngineRegistry engines)
     {
         if (!section.Exists())
             throw new InvalidOperationException($"No '{SectionName}' section found in {source}.");
@@ -104,28 +106,26 @@ public static class ConnectionRegistry
 
         var connections = new Dictionary<string, ConnectionEntry>();
         foreach (var alias in aliases)
-            connections[alias.Key] = Entry(alias, source);
+            connections[alias.Key] = Entry(alias, source, engines);
         return connections;
     }
 
     /// <summary>One connection, with its engine and connection string both present.</summary>
-    private static ConnectionEntry Entry(IConfigurationSection alias, string source)
+    private static ConnectionEntry Entry(IConfigurationSection alias, string source, EngineRegistry engines)
     {
         var engineText = alias["Engine"];
         if (string.IsNullOrWhiteSpace(engineText))
-            throw new InvalidOperationException($"Connection '{alias.Key}' in {source} has no Engine (one of: {EngineNames}).");
+            throw new InvalidOperationException($"Connection '{alias.Key}' in {source} has no Engine (one of: {engines.Names}).");
 
-        // Names only: Enum.TryParse would also take "0" or "1" and map a typo'd number to an engine.
-        var engineName = Enum.GetNames<DatabaseEngine>()
-            .FirstOrDefault(name => name.Equals(engineText.Trim(), StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidOperationException(
-                $"Connection '{alias.Key}' in {source} has unknown Engine '{engineText}' (one of: {EngineNames}).");
+        if (!engines.TryGet(engineText, out var engine))
+            throw new InvalidOperationException(
+                $"Connection '{alias.Key}' in {source} has unknown Engine '{engineText}' (one of: {engines.Names}).");
 
         var connectionString = alias["ConnectionString"];
         if (string.IsNullOrWhiteSpace(connectionString))
             throw new InvalidOperationException($"Connection '{alias.Key}' in {source} has no ConnectionString.");
 
-        return new ConnectionEntry { Engine = Enum.Parse<DatabaseEngine>(engineName), ConnectionString = connectionString };
+        return new ConnectionEntry { Engine = engine.Name, ConnectionString = connectionString };
     }
 
     /// <summary>The merged connections, with where they came from, for the startup log.</summary>
@@ -135,8 +135,6 @@ public static class ConnectionRegistry
     /// <param name="Replaced">Aliases in both sources, where the file's connection replaced appsettings.json's.</param>
     public sealed record ConnectionSet(
         Dictionary<string, ConnectionEntry> Connections, int FromAppsettings, int FromFile, IReadOnlyList<string> Replaced);
-
-    private static string EngineNames => string.Join(", ", Enum.GetNames<DatabaseEngine>());
 
     /// <summary>The line and position of a JSON syntax error, when the parser reported one; never the text around it.</summary>
     private static string Where(Exception ex)

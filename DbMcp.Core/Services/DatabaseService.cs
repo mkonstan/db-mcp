@@ -14,11 +14,11 @@ public sealed class DatabaseService
     private readonly Dictionary<string, ResiliencePipeline> _pipelines = new(StringComparer.OrdinalIgnoreCase);
     private readonly int _commandTimeoutSeconds;
 
-    /// <param name="engines">The engines the host registered, by the name a connection gives in <c>Engine</c>. Core
-    /// knows no driver: each engine lives in its own package, so the host decides which ones exist.</param>
+    /// <param name="engines">The engines the host registered. Core knows no driver: each engine lives in its own
+    /// package, so the host decides which ones exist.</param>
     public DatabaseService(
         Dictionary<string, ConnectionEntry> connections,
-        IReadOnlyDictionary<DatabaseEngine, IDbEngine> engines,
+        EngineRegistry engines,
         ILogger<DatabaseService> logger,
         ResilienceSettings resilienceSettings,
         DatabaseSettings databaseSettings)
@@ -29,7 +29,7 @@ public sealed class DatabaseService
 
         foreach (var (alias, entry) in connections)
         {
-            var engine = engines.TryGetValue(entry.Engine, out var registered)
+            var engine = engines.TryGet(entry.Engine, out var registered)
                 ? registered
                 : throw new ArgumentException($"Unsupported database engine: {entry.Engine}");
             _engines[alias] = engine;
@@ -76,7 +76,7 @@ public sealed class DatabaseService
             result.Add(new Dictionary<string, object?>
             {
                 ["name"] = alias,
-                ["engine"] = entry.Engine.ToString(),
+                ["engine"] = _engines[alias].Name,
                 ["database"] = _engines[alias].DatabaseName(entry.ConnectionString),
                 ["dialect"] = _engines[alias].Dialect
             });

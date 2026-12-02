@@ -31,6 +31,10 @@ namespace DbMcp.Data.Snowflake;
 /// </remarks>
 public sealed partial class SnowflakeEngine : IDbEngine
 {
+    /// <summary>The name connections use for this engine (<c>"Engine": "Snowflake"</c>).</summary>
+    public const string Name = "Snowflake";
+    string IDbEngine.Name => Name;
+
     public string Dialect =>
         "Snowflake: write Snowflake SQL. Unquoted identifiers fold to UPPER case (\"double quotes\" keep case); "
         + "use LIMIT n, QUALIFY for window filters, CURRENT_TIMESTAMP(), :: or TRY_CAST casts, and "

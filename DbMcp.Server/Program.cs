@@ -118,7 +118,14 @@ try
     // error that stops the server at boot. No connection at all is allowed (a new
     // extension starts before a file is picked); each tool then says how to fix it. appsettings.json plus the
     // --connections file, merged by alias (the file wins on the same alias).
-    var connectionSet = ConnectionRegistry.Load(builder.Configuration.GetSection("Connections"), arguments.ConnectionsFile);
+    // The engines this server offers: one line per engine package. A connection naming any other engine stops
+    // the server at boot with the registered names.
+    var engines = new EngineRegistry()
+        .AddEngine(new PostgresEngine())
+        .AddEngine(new SqlServerEngine())
+        .AddEngine(new SnowflakeEngine());
+
+    var connectionSet = ConnectionRegistry.Load(builder.Configuration.GetSection("Connections"), arguments.ConnectionsFile, engines);
     var connections = connectionSet.Connections;
 
     var resilienceSettings = builder.Configuration
@@ -128,14 +135,6 @@ try
     var databaseSettings = builder.Configuration
         .GetSection("Database")
         .Get<DatabaseSettings>() ?? new DatabaseSettings();
-
-    // The engines this server offers. (H2-e replaces this table with one registration line per engine package.)
-    var engines = new Dictionary<DatabaseEngine, IDbEngine>
-    {
-        [DatabaseEngine.Postgres] = new PostgresEngine(),
-        [DatabaseEngine.SqlServer] = new SqlServerEngine(),
-        [DatabaseEngine.Snowflake] = new SnowflakeEngine()
-    };
 
     builder.Services.AddSingleton(sp => new DatabaseService(
         connections,

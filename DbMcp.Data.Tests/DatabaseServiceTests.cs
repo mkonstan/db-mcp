@@ -1,6 +1,9 @@
 using DbMcp.Core.Configuration;
 using DbMcp.Core.Services;
 using Microsoft.Extensions.Logging.Abstractions;
+using DbMcp.Data.PostgreSql;
+using DbMcp.Data.SqlServer;
+using DbMcp.Data.Snowflake;
 
 namespace DbMcp.Data.Tests;
 
@@ -12,12 +15,12 @@ public class DatabaseServiceTests
         {
             ["test-pg"] = new()
             {
-                Engine = DatabaseEngine.Postgres,
+                Engine = PostgresEngine.Name,
                 ConnectionString = "Host=localhost;Database=testdb;Username=postgres;Password=postgres"
             },
             ["test-sql"] = new()
             {
-                Engine = DatabaseEngine.SqlServer,
+                Engine = SqlServerEngine.Name,
                 ConnectionString = "Server=localhost;Database=testdb;Trusted_Connection=True;"
             }
         };
@@ -191,10 +194,10 @@ public class DatabaseServiceTests
     // --- Each connection says which SQL dialect to write (Max, 2026-12-01 22:17) ---
 
     [Theory]
-    [InlineData(DatabaseEngine.SqlServer, "Server=x;Database=d", "T-SQL")]
-    [InlineData(DatabaseEngine.Postgres, "Host=x;Database=d", "PostgreSQL")]
-    [InlineData(DatabaseEngine.Snowflake, "account=a;user=u;db=d", "Snowflake SQL")]
-    public void List_connections_names_the_dialect_for_each_engine(DatabaseEngine engine, string connectionString, string dialect)
+    [InlineData(SqlServerEngine.Name, "Server=x;Database=d", "T-SQL")]
+    [InlineData(PostgresEngine.Name, "Host=x;Database=d", "PostgreSQL")]
+    [InlineData(SnowflakeEngine.Name, "account=a;user=u;db=d", "Snowflake SQL")]
+    public void List_connections_names_the_dialect_for_each_engine(string engine, string connectionString, string dialect)
     {
         var svc = CreateService(new() { ["c"] = new() { Engine = engine, ConnectionString = connectionString } });
 

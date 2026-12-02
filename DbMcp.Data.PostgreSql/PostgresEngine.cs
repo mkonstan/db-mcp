@@ -10,6 +10,10 @@ namespace DbMcp.Data.PostgreSql;
 
 public sealed class PostgresEngine : IDbEngine
 {
+    /// <summary>The name connections use for this engine (<c>"Engine": "Postgres"</c>).</summary>
+    public const string Name = "Postgres";
+    string IDbEngine.Name => Name;
+
     public string Dialect =>
         "PostgreSQL: write PostgreSQL SQL (procedural code is PL/pgSQL). Use LIMIT n, \"double quotes\" for "
         + "identifiers (unquoted names fold to lower case), now(), ::type casts, ILIKE for case-insensitive match; "

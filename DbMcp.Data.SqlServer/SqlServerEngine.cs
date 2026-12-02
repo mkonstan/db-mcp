@@ -10,6 +10,10 @@ namespace DbMcp.Data.SqlServer;
 
 public sealed class SqlServerEngine : IDbEngine
 {
+    /// <summary>The name connections use for this engine (<c>"Engine": "SqlServer"</c>).</summary>
+    public const string Name = "SqlServer";
+    string IDbEngine.Name => Name;
+
     public string Dialect =>
         "Microsoft SQL Server: write T-SQL. Use TOP n (not LIMIT), [square brackets] for identifiers, GETDATE(), "
         + "ISNULL/COALESCE; tables are schema.table (default schema dbo). In execute_nonquery/execute_script, "

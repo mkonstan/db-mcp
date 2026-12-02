@@ -1,6 +1,9 @@
 using DbMcp.Core.Configuration;
 using DbMcp.Server;
 using Microsoft.Extensions.Configuration;
+using DbMcp.Data.PostgreSql;
+using DbMcp.Data.SqlServer;
+using DbMcp.Data.Snowflake;
 
 namespace DbMcp.Data.Tests;
 
@@ -37,12 +40,12 @@ public class ConnectionRegistryTests : IDisposable
             "sql": { "Engine": "SqlServer", "ConnectionString": "{{SqlString}}" }
             """));
 
-        var connections = ConnectionRegistry.FromFile(path);
+        var connections = ConnectionRegistry.FromFile(path, TestEngines.All);
 
         Assert.Equal(2, connections.Count);
-        Assert.Equal(DatabaseEngine.Postgres, connections["pg"].Engine);
+        Assert.Equal(PostgresEngine.Name, connections["pg"].Engine);
         Assert.Equal(PgString, connections["pg"].ConnectionString);
-        Assert.Equal(DatabaseEngine.SqlServer, connections["sql"].Engine);
+        Assert.Equal(SqlServerEngine.Name, connections["sql"].Engine);
         Assert.Equal(SqlString, connections["sql"].ConnectionString);
     }
 
@@ -51,7 +54,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = WriteFile(Connections(""" "sf": { "Engine": "Snowflake", "ConnectionString": "account=a;user=u;db=d" } """));
 
-        Assert.Equal(DatabaseEngine.Snowflake, ConnectionRegistry.FromFile(path)["sf"].Engine);
+        Assert.Equal(SnowflakeEngine.Name, ConnectionRegistry.FromFile(path, TestEngines.All)["sf"].Engine);
     }
 
     [Fact]
@@ -59,7 +62,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = WriteFile(Connections($$""" "pg": { "Engine": "postgres", "ConnectionString": "{{PgString}}" } """));
 
-        Assert.Equal(DatabaseEngine.Postgres, ConnectionRegistry.FromFile(path)["pg"].Engine);
+        Assert.Equal(PostgresEngine.Name, ConnectionRegistry.FromFile(path, TestEngines.All)["pg"].Engine);
     }
 
     [Fact]
@@ -74,7 +77,7 @@ public class ConnectionRegistryTests : IDisposable
         });
 
         var before = section.Get<Dictionary<string, ConnectionEntry>>()!;
-        var now = ConnectionRegistry.FromSection(section, "appsettings.json");
+        var now = ConnectionRegistry.FromSection(section, "appsettings.json", TestEngines.All);
 
         Assert.Equal(before.OrderBy(p => p.Key), now.OrderBy(p => p.Key));
     }
@@ -84,7 +87,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = Path.Combine(_dir, "absent.json");
 
-        var ex = Assert.Throws<FileNotFoundException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<FileNotFoundException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Contains(path, ex.Message);
     }
@@ -97,7 +100,7 @@ public class ConnectionRegistryTests : IDisposable
                 "pg": { "Engine": "Postgres", "ConnectionString": "{{PgString}}" } x
             """);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Contains("not valid JSON", ex.Message);
         Assert.Contains(path, ex.Message);
@@ -111,7 +114,7 @@ public class ConnectionRegistryTests : IDisposable
         // \q is not a JSON escape, so the parser stops on the q inside the password.
         var path = WriteFile(Connections(""" "pg": { "Engine": "Postgres", "ConnectionString": "Password=se\qret" } """));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Null(ex.InnerException);
         Assert.Contains("line 1", ex.Message);
@@ -123,7 +126,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = WriteFile("");
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Contains(path, ex.Message);
     }
@@ -133,7 +136,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = WriteFile("""{ "Other": { "a": 1 } }""");
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Contains("'Connections'", ex.Message);
         Assert.Contains(path, ex.Message);
@@ -144,7 +147,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = WriteFile("""{ "Connections": { } }""");
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Contains("'Connections'", ex.Message);
     }
@@ -154,7 +157,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = WriteFile(Connections($$""" "sql": { "ConnectionString": "{{SqlString}}" } """));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Contains("'sql'", ex.Message);
         Assert.Contains("no Engine", ex.Message);
@@ -168,7 +171,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = WriteFile(Connections($$""" "x": { "Engine": "{{engine}}", "ConnectionString": "{{PgString}}" } """));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Contains("unknown Engine", ex.Message);
         Assert.Contains("Postgres, SqlServer, Snowflake", ex.Message);
@@ -183,7 +186,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var path = WriteFile(Connections($""" "x": {entry} """));
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path, TestEngines.All));
 
         Assert.Contains("'x'", ex.Message);
     }
@@ -192,7 +195,7 @@ public class ConnectionRegistryTests : IDisposable
     public void The_appsettings_source_reports_its_name()
     {
         var ex = Assert.Throws<InvalidOperationException>(
-            () => ConnectionRegistry.FromSection(InMemory(new()), "appsettings.json"));
+            () => ConnectionRegistry.FromSection(InMemory(new()), "appsettings.json", TestEngines.All));
 
         Assert.Contains("appsettings.json", ex.Message);
     }
@@ -211,10 +214,10 @@ public class ConnectionRegistryTests : IDisposable
     {
         var file = WriteFile(Connections($$""" "sql": { "Engine": "SqlServer", "ConnectionString": "{{SqlString}}" } """));
 
-        var set = ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), file);
+        var set = ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), file, TestEngines.All);
 
         Assert.Equal(["pg", "sql"], set.Connections.Keys.Order());
-        Assert.Equal(DatabaseEngine.Postgres, set.Connections["pg"].Engine);
+        Assert.Equal(PostgresEngine.Name, set.Connections["pg"].Engine);
         Assert.Equal(SqlString, set.Connections["sql"].ConnectionString);
         Assert.Equal((1, 1), (set.FromAppsettings, set.FromFile));
         Assert.Empty(set.Replaced);
@@ -225,10 +228,10 @@ public class ConnectionRegistryTests : IDisposable
     {
         var file = WriteFile(Connections($$""" "DB": { "Engine": "SqlServer", "ConnectionString": "{{SqlString}}" } """));
 
-        var set = ConnectionRegistry.Load(Appsettings(("db", "Postgres", PgString)), file);
+        var set = ConnectionRegistry.Load(Appsettings(("db", "Postgres", PgString)), file, TestEngines.All);
 
         var only = Assert.Single(set.Connections);
-        Assert.Equal(DatabaseEngine.SqlServer, only.Value.Engine);
+        Assert.Equal(SqlServerEngine.Name, only.Value.Engine);
         Assert.Equal(SqlString, only.Value.ConnectionString);
         Assert.Equal(["DB"], set.Replaced);
     }
@@ -238,7 +241,7 @@ public class ConnectionRegistryTests : IDisposable
     {
         var file = WriteFile(Connections($$""" "pg": { "Engine": "Postgres", "ConnectionString": "{{PgString}}" } """));
 
-        var set = ConnectionRegistry.Load(InMemory(new()), file);
+        var set = ConnectionRegistry.Load(InMemory(new()), file, TestEngines.All);
 
         Assert.Equal(["pg"], set.Connections.Keys);
     }
@@ -246,7 +249,7 @@ public class ConnectionRegistryTests : IDisposable
     [Fact]
     public void Load_without_a_file_takes_appsettings_alone_as_before()
     {
-        var set = ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), connectionsFile: null);
+        var set = ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), connectionsFile: null, TestEngines.All);
 
         Assert.Equal(["pg"], set.Connections.Keys);
         Assert.Equal((1, 0), (set.FromAppsettings, set.FromFile));
@@ -255,7 +258,7 @@ public class ConnectionRegistryTests : IDisposable
     [Fact]
     public void Load_with_no_connections_anywhere_starts_empty_so_a_new_extension_can_start()
     {
-        var set = ConnectionRegistry.Load(InMemory(new()), connectionsFile: null);
+        var set = ConnectionRegistry.Load(InMemory(new()), connectionsFile: null, TestEngines.All);
 
         Assert.Empty(set.Connections);
     }
@@ -266,7 +269,7 @@ public class ConnectionRegistryTests : IDisposable
         var file = WriteFile(Connections($$""" "pg": { "Engine": "Postgres", "ConnectionString": "{{PgString}}" } """));
         var appsettings = InMemory(new() { ["Connections:sql:ConnectionString"] = SqlString });
 
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.Load(appsettings, file));
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.Load(appsettings, file, TestEngines.All));
 
         Assert.Contains("'sql' in appsettings.json has no Engine", ex.Message);
         Assert.DoesNotContain("marker-7f3a", ex.Message);
@@ -276,10 +279,10 @@ public class ConnectionRegistryTests : IDisposable
     public void Load_still_fails_when_the_picked_file_is_missing_or_has_no_connections()
     {
         Assert.Throws<FileNotFoundException>(
-            () => ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), Path.Combine(_dir, "absent.json")));
+            () => ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), Path.Combine(_dir, "absent.json"), TestEngines.All));
 
         var empty = WriteFile("""{ "Connections": { } }""");
-        Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), empty));
+        Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), empty, TestEngines.All));
     }
 
     [Fact]

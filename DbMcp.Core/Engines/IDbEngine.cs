@@ -7,6 +7,10 @@ namespace DbMcp.Core.Engines;
 
 public interface IDbEngine
 {
+    /// <summary>The name a connection gives in <c>"Engine"</c> and list_connections reports, e.g. <c>SqlServer</c>.
+    /// Each engine owns its name; the host registers engines under it (<see cref="EngineRegistry"/>).</summary>
+    string Name { get; }
+
     /// <summary>What database this is and which SQL dialect to write for it, shown with each connection in
     /// list_connections so the model writes the right SQL on the first try (Max, 2026-12-01 22:17).</summary>
     string Dialect { get; }
