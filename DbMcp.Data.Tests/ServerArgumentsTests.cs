@@ -62,6 +62,8 @@ public class ServerArgumentsTests
         new[] { "--connections", "" },
         new[] { "--connections", "   " },
         new[] { "--connections=" },
+        // What Claude Desktop actually passed when no file was picked (2026-12-01 21:10).
+        new[] { "--connections", "${user_config.connections_file}" },
     };
 
     [Theory]

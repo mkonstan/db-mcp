@@ -53,12 +53,21 @@ public sealed record ServerArguments(string? ConnectionsFile, string[] HostArgs)
             if (seen)
                 throw new ArgumentException($"{ConnectionsOption} was given more than once; give one file.");
             seen = true;
-            // An empty value means no file: the extension always passes the option, and Claude Desktop fills
-            // in an empty string when the user picked no connections file (the setting is optional).
-            file = string.IsNullOrWhiteSpace(value) ? null : Path.GetFullPath(value, launchDirectory);
+            // No file when the value is empty or is the extension's own placeholder left unfilled: the extension
+            // always passes the option, and when the user picked no connections file Claude Desktop passes the
+            // literal "${user_config.connections_file}" (seen 2026-12-01 21:10, despite the manifest's default "").
+            file = IsUnset(value) ? null : Path.GetFullPath(value, launchDirectory);
         }
 
         return new ServerArguments(file, [.. hostArgs]);
+    }
+
+    /// <summary>True for an empty value or an unfilled extension placeholder such as <c>${user_config.connections_file}</c>.</summary>
+    private static bool IsUnset(string value)
+    {
+        var trimmed = value.Trim();
+        return trimmed.Length == 0
+            || (trimmed.StartsWith("${user_config.", StringComparison.Ordinal) && trimmed.EndsWith('}'));
     }
 
     /// <summary>The token after the option, unless it is missing or is itself another option.</summary>
