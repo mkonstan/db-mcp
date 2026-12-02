@@ -3,8 +3,8 @@
   "name": "dbmcp",
   "display_name": "Database MCP",
   "version": "0.0.0",
-  "description": "Introspect and query SQL Server and PostgreSQL databases from Claude.",
-  "long_description": "Lists connections, schemas and tables, describes a table's columns, keys and indexes, runs read-only queries, and runs DDL/DML statements or .sql files. Connections come from the JSON file you pick in the extension settings, in the same shape as appsettings.json: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" | \"SqlServer\", \"ConnectionString\": \"...\" } } }. They are added to any in the extension's own appsettings.json (shipped empty); on the same alias, your file wins.",
+  "description": "Introspect and query SQL Server, PostgreSQL and Snowflake databases from Claude.",
+  "long_description": "Lists connections, schemas and tables, describes a table's columns, keys and indexes, runs read-only queries, and runs DDL/DML statements or .sql files. Connections come from the JSON file you pick in the extension settings, in the same shape as appsettings.json: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" | \"SqlServer\" | \"Snowflake\", \"ConnectionString\": \"...\" } } }. They are added to any in the extension's own appsettings.json (shipped empty); on the same alias, your file wins.",
   "author": {
     "name": "mkonstan",
     "url": "https://github.com/mkonstan"
@@ -32,7 +32,7 @@
     { "name": "execute_nonquery", "description": "Run DDL/DML statements (CREATE, INSERT, UPDATE, DELETE, ALTER, DROP), optionally split into batches and in one transaction." },
     { "name": "execute_script", "description": "Execute a .sql file, transactional by default." }
   ],
-  "keywords": ["database", "sql", "sql server", "postgresql", "query", "schema"],
+  "keywords": ["database", "sql", "sql server", "postgresql", "snowflake", "query", "schema"],
   "compatibility": {
     "platforms": ["win32"]
   },
@@ -40,7 +40,7 @@
     "connections_file": {
       "type": "file",
       "title": "Connections file",
-      "description": "JSON file listing your connections: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" or \"SqlServer\", \"ConnectionString\": \"...\" } } }. It stays on your computer, outside the extension (an extension update replaces the extension's own files), and is read at start.",
+      "description": "JSON file listing your connections: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\", \"SqlServer\" or \"Snowflake\", \"ConnectionString\": \"...\" } } }. It stays on your computer, outside the extension (an extension update replaces the extension's own files), and is read at start.",
       "required": false,
       "default": ""
     }

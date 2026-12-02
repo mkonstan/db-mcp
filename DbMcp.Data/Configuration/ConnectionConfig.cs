@@ -8,7 +8,8 @@ namespace DbMcp.Data.Configuration;
 public enum DatabaseEngine
 {
     Postgres,
-    SqlServer
+    SqlServer,
+    Snowflake
 }
 
 public sealed record ConnectionEntry
@@ -22,6 +23,9 @@ public sealed record ConnectionEntry
         {
             DatabaseEngine.Postgres => new NpgsqlConnectionStringBuilder(ConnectionString).Database ?? "",
             DatabaseEngine.SqlServer => new SqlConnectionStringBuilder(ConnectionString).InitialCatalog,
+            // Snowflake names the database with the key db=.
+            DatabaseEngine.Snowflake => new System.Data.Common.DbConnectionStringBuilder { ConnectionString = ConnectionString }
+                .TryGetValue("db", out var db) ? db?.ToString() ?? "" : "",
             _ => ""
         };
     }

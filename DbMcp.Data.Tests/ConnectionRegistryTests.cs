@@ -47,6 +47,14 @@ public class ConnectionRegistryTests : IDisposable
     }
 
     [Fact]
+    public void Snowflake_is_a_known_engine()
+    {
+        var path = WriteFile(Connections(""" "sf": { "Engine": "Snowflake", "ConnectionString": "account=a;user=u;db=d" } """));
+
+        Assert.Equal(DatabaseEngine.Snowflake, ConnectionRegistry.FromFile(path)["sf"].Engine);
+    }
+
+    [Fact]
     public void The_engine_name_ignores_letter_case_like_the_binder_did()
     {
         var path = WriteFile(Connections($$""" "pg": { "Engine": "postgres", "ConnectionString": "{{PgString}}" } """));
@@ -163,7 +171,7 @@ public class ConnectionRegistryTests : IDisposable
         var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.FromFile(path));
 
         Assert.Contains("unknown Engine", ex.Message);
-        Assert.Contains("Postgres, SqlServer", ex.Message);
+        Assert.Contains("Postgres, SqlServer, Snowflake", ex.Message);
         Assert.DoesNotContain("marker-7f3a", ex.Message);
     }
 

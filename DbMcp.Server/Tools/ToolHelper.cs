@@ -13,7 +13,8 @@ internal static class ToolHelper
         + "save, then restart the extension (outside Claude Desktop, start the server with --connections <file>, "
         + "or add the connections to the appsettings.json next to the server). "
         + "The connections file is JSON in the same shape as appsettings.json: "
-        + "{ \"Connections\": { \"<alias>\": { \"Engine\": \"SqlServer\" or \"Postgres\", \"ConnectionString\": \"<connection string>\" } } }. "
+        + "{ \"Connections\": { \"<alias>\": { \"Engine\": \"SqlServer\", \"Postgres\" or \"Snowflake\", \"ConnectionString\": \"<connection string>\" } } }. "
+        + "A Snowflake connection string looks like: account=<account>;user=<user>;password=<password>;db=<database>;schema=<schema>;warehouse=<warehouse>. "
         + "Each alias becomes a connection name for the tools; add as many as needed. "
         + "An existing db-mcp appsettings.json can be picked as it is: only its Connections section is read.";
 

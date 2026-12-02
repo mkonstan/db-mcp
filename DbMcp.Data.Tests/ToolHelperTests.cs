@@ -16,7 +16,7 @@ public class ToolHelperTests
         Assert.Contains("Settings > Extensions > Database MCP > Configure", ex.Message);
         Assert.Contains("--connections <file>", ex.Message);
         Assert.Contains("\"Connections\"", ex.Message);
-        Assert.Contains("\"Engine\": \"SqlServer\" or \"Postgres\"", ex.Message);
+        Assert.Contains("\"Engine\": \"SqlServer\", \"Postgres\" or \"Snowflake\"", ex.Message);
         Assert.Contains("\"ConnectionString\"", ex.Message);
     }
 }

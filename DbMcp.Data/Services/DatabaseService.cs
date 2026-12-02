@@ -36,6 +36,7 @@ public sealed class DatabaseService
     {
         DatabaseEngine.Postgres => new PostgresEngine(),
         DatabaseEngine.SqlServer => new SqlServerEngine(),
+        DatabaseEngine.Snowflake => new SnowflakeEngine(),
         _ => throw new ArgumentException($"Unsupported database engine: {engine}")
     };
 
