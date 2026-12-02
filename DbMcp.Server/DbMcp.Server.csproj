@@ -1,8 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <RootNamespace>DbMcp.Server</RootNamespace>
     <AssemblyName>DbMcp.Server</AssemblyName>
 
@@ -45,21 +42,21 @@
          explicit lower pin trips the NU1605 downgrade error (mcp-dotnet §1.5).
          (The Data project keeps its STJ pin precisely because it has no MCP-SDK
          reference, so its pin is safe.) -->
-    <PackageReference Include="MinVer" Version="7.0.0">
+    <PackageReference Include="MinVer">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="ModelContextProtocol" Version="1.2.0" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.9" />
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
     <!-- Get<T>() config binding. The .Web SDK supplied this transitively via the
          ASP.NET shared framework; the plain console SDK + Hosting does not expose
          the Get<T>() extension, so it is explicit here. (mcp-dotnet §1.5: the
          console host must add what the Web SDK gave implicitly.) -->
-    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="9.0.9" />
-    <PackageReference Include="Serilog.Extensions.Hosting" Version="9.0.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
-    <PackageReference Include="Serilog.Settings.Configuration" Version="9.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Serilog.Settings.Configuration" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DbMcp.Data\DbMcp.Data.csproj" />

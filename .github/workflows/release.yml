@@ -19,7 +19,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '9.0.x'
+          dotnet-version: '10.0.x'
 
       # csproj is self-contained win-x64 and sets PublishDir=..\publish\,
       # so this lands the app folder at <repo>/publish/.
