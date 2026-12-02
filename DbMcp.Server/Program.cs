@@ -64,10 +64,9 @@ try
     // reach stdout. Do NOT 'add back' console logging. See mcp-dotnet KB §2.2.
     builder.Logging.ClearProviders();
 
-    // The extension package ships no appsettings.json (its connections come from
-    // --connections), so with no Serilog section the bootstrap logger's sinks are
-    // set here: stderr + a daily file, never stdout. With a section, appsettings
-    // decides exactly as before.
+    // appsettings.json (also the one shipped in the extension package) sets the
+    // sinks. Without a Serilog section the same stderr + daily file are set here,
+    // so a missing section can never leave logging pointed at stdout or nowhere.
     var serilogConfigured = builder.Configuration.GetSection("Serilog").Exists();
     builder.Services.AddSerilog((services, lc) =>
     {
@@ -111,14 +110,12 @@ try
         .WithTools<SchemaTools>()
         .WithTools<QueryTools>();
 
-    // Eager, fail-loud config binding (§19.1): a missing/empty/incomplete connection
-    // registry is a config error that must stop the server at boot — not yield
-    // a server whose every tool call fails. With --connections the file is the
-    // only source; otherwise appsettings.json, as before.
-    var connectionsSource = arguments.ConnectionsFile ?? "appsettings.json";
-    var connections = arguments.ConnectionsFile is { } connectionsFile
-        ? ConnectionRegistry.FromFile(connectionsFile)
-        : ConnectionRegistry.FromSection(builder.Configuration.GetSection("Connections"), connectionsSource);
+    // Eager, fail-loud config binding (§19.1): an incomplete connection, or no
+    // connection at all, is a config error that must stop the server at boot — not
+    // yield a server whose every tool call fails. appsettings.json plus the
+    // --connections file, merged by alias (the file wins on the same alias).
+    var connectionSet = ConnectionRegistry.Load(builder.Configuration.GetSection("Connections"), arguments.ConnectionsFile);
+    var connections = connectionSet.Connections;
 
     var resilienceSettings = builder.Configuration
         .GetSection("Resilience")
@@ -147,7 +144,11 @@ try
 
     // Safe to log here — Serilog routes to stderr+file only. No app.Urls banner:
     // stdio has no bound address.
-    Log.Information("dbmcp stdio server starting — {Count} connections from {Source}", connections.Count, connectionsSource);
+    Log.Information(
+        "dbmcp stdio server starting — {Count} connections ({FromAppsettings} from appsettings.json, {FromFile} from {File})",
+        connections.Count, connectionSet.FromAppsettings, connectionSet.FromFile, arguments.ConnectionsFile ?? "no connections file");
+    foreach (var alias in connectionSet.Replaced)
+        Log.Warning("Connection '{Alias}' is in both appsettings.json and the connections file; the file's is used", alias);
 
     await host.RunAsync();
     // The -register/-unregister CLI path returns above; the synthesized entry point

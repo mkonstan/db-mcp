@@ -49,6 +49,51 @@ public static class ConnectionRegistry
         return FromSection(root.GetSection(SectionName), path);
     }
 
+    /// <summary>The connections the server serves: those in appsettings.json plus those in the picked
+    /// connections file, merged by alias.</summary>
+    /// <remarks>
+    /// <para>
+    /// The extension package ships a clean appsettings.json whose <c>Connections</c> section is normally empty;
+    /// the user's own connections live in a file outside the package, which Claude Desktop replaces on every
+    /// extension update (Max, 2026-12-01 20:22). So here, unlike <see cref="FromSection"/>, an empty or missing
+    /// appsettings section is fine, as long as the two sources together give at least one connection.
+    /// </para>
+    /// <para>
+    /// The same alias in both: the file wins, as later .NET configuration sources override earlier ones, and
+    /// the alias is reported in <see cref="ConnectionSet.Replaced"/> so the startup log can name it.
+    /// </para>
+    /// </remarks>
+    /// <param name="appsettings">The <c>Connections</c> section of appsettings.json.</param>
+    /// <param name="connectionsFile">The picked connections file, or <see langword="null"/> when none was picked.</param>
+    /// <exception cref="FileNotFoundException">The picked file does not exist.</exception>
+    /// <exception cref="InvalidOperationException">A connection is incomplete, the picked file is not valid JSON or has
+    /// no connections, or neither source has any connection.</exception>
+    public static ConnectionSet Load(IConfigurationSection appsettings, string? connectionsFile)
+    {
+        var fromAppsettings = appsettings.GetChildren().Any()
+            ? FromSection(appsettings, AppsettingsName)
+            : [];
+        var fromFile = connectionsFile is null ? [] : FromFile(connectionsFile);
+
+        if (fromAppsettings.Count == 0 && fromFile.Count == 0)
+            throw new InvalidOperationException(
+                $"No connections configured: {AppsettingsName} has none and no connections file was given. "
+                + "Pick a connections file in the extension's settings, or start the server with --connections <file>.");
+
+        // Configuration keys ignore case, so aliases that differ only in case are the same alias.
+        var merged = new Dictionary<string, ConnectionEntry>(fromAppsettings, StringComparer.OrdinalIgnoreCase);
+        var replaced = new List<string>();
+        foreach (var (alias, entry) in fromFile)
+        {
+            if (merged.Remove(alias)) replaced.Add(alias);
+            merged[alias] = entry;
+        }
+
+        return new ConnectionSet(new Dictionary<string, ConnectionEntry>(merged), fromAppsettings.Count, fromFile.Count, replaced);
+    }
+
+    private const string AppsettingsName = "appsettings.json";
+
     /// <summary>Reads the connections from a configuration section (the <c>Connections</c> section of appsettings.json).</summary>
     /// <param name="section">The <c>Connections</c> section.</param>
     /// <param name="source">Where the section came from, for error messages.</param>
@@ -86,6 +131,14 @@ public static class ConnectionRegistry
 
         return new ConnectionEntry { Engine = Enum.Parse<DatabaseEngine>(engineName), ConnectionString = connectionString };
     }
+
+    /// <summary>The merged connections, with where they came from, for the startup log.</summary>
+    /// <param name="Connections">Alias to connection, after the merge.</param>
+    /// <param name="FromAppsettings">How many came from appsettings.json.</param>
+    /// <param name="FromFile">How many came from the picked file.</param>
+    /// <param name="Replaced">Aliases in both sources, where the file's connection replaced appsettings.json's.</param>
+    public sealed record ConnectionSet(
+        Dictionary<string, ConnectionEntry> Connections, int FromAppsettings, int FromFile, IReadOnlyList<string> Replaced);
 
     private static string EngineNames => string.Join(", ", Enum.GetNames<DatabaseEngine>());
 

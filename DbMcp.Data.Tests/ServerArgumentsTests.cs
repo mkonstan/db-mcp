@@ -54,11 +54,34 @@ public class ServerArgumentsTests
     public static TheoryData<string[]> WithoutAPath => new()
     {
         new[] { "--connections" },
+        new[] { "--connections", "--other" },
+    };
+
+    public static TheoryData<string[]> WithAnEmptyPath => new()
+    {
         new[] { "--connections", "" },
         new[] { "--connections", "   " },
         new[] { "--connections=" },
-        new[] { "--connections", "--other" },
     };
+
+    [Theory]
+    [MemberData(nameof(WithAnEmptyPath))]
+    public void An_empty_path_means_no_connections_file_as_when_the_extension_setting_is_left_blank(string[] args)
+    {
+        var parsed = ServerArguments.Parse(args, LaunchDir);
+
+        Assert.Null(parsed.ConnectionsFile);
+        Assert.Empty(parsed.HostArgs);
+    }
+
+    [Fact]
+    public void An_empty_path_given_twice_still_fails_loudly()
+    {
+        var ex = Assert.Throws<ArgumentException>(
+            () => ServerArguments.Parse(["--connections", "", "--connections", "b.json"], LaunchDir));
+
+        Assert.Contains("more than once", ex.Message);
+    }
 
     [Theory]
     [MemberData(nameof(WithoutAPath))]

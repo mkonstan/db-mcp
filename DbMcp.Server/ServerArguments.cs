@@ -5,9 +5,10 @@ namespace DbMcp.Server;
 /// <remarks>
 /// <para>
 /// WHY an argument and not only appsettings.json: a Claude Desktop extension (.mcpb) passes the user's
-/// chosen connections file on the command line (<c>${user_config.connections_file}</c>), so the installed
-/// package carries no connections of its own. Without the argument, connections come from appsettings.json
-/// exactly as before.
+/// chosen connections file on the command line (<c>${user_config.connections_file}</c>); its connections are
+/// added to those in appsettings.json. Claude Desktop replaces the package's own files on every extension
+/// update, so the user's connections belong in a file outside it. Without the argument, connections come
+/// from appsettings.json exactly as before.
 /// </para>
 /// <para>
 /// The option is removed from <see cref="HostArgs"/> before the host sees the arguments: the host's
@@ -36,6 +37,7 @@ public sealed record ServerArguments(string? ConnectionsFile, string[] HostArgs)
     {
         ArgumentNullException.ThrowIfNull(args);
         string? file = null;
+        var seen = false;
         var hostArgs = new List<string>();
 
         for (var i = 0; i < args.Count; i++)
@@ -46,11 +48,14 @@ public sealed record ServerArguments(string? ConnectionsFile, string[] HostArgs)
             var value = token.Length > ConnectionsOption.Length
                 ? token[(ConnectionsOption.Length + 1)..]
                 : NextValue(args, ref i);
-            if (string.IsNullOrWhiteSpace(value))
+            if (value is null)
                 throw new ArgumentException($"{ConnectionsOption} needs a file path: {ConnectionsOption} <file>.");
-            if (file is not null)
+            if (seen)
                 throw new ArgumentException($"{ConnectionsOption} was given more than once; give one file.");
-            file = Path.GetFullPath(value, launchDirectory);
+            seen = true;
+            // An empty value means no file: the extension always passes the option, and Claude Desktop fills
+            // in an empty string when the user picked no connections file (the setting is optional).
+            file = string.IsNullOrWhiteSpace(value) ? null : Path.GetFullPath(value, launchDirectory);
         }
 
         return new ServerArguments(file, [.. hostArgs]);

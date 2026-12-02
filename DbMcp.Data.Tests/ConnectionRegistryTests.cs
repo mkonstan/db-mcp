@@ -189,6 +189,103 @@ public class ConnectionRegistryTests : IDisposable
         Assert.Contains("appsettings.json", ex.Message);
     }
 
+    // --- Load: appsettings.json plus the picked file, merged by alias (Max, 2026-12-01 20:24) ---
+
+    private static IConfigurationSection Appsettings(params (string Alias, string Engine, string ConnectionString)[] entries) =>
+        InMemory(entries.SelectMany(e => new[]
+        {
+            KeyValuePair.Create<string, string?>($"Connections:{e.Alias}:Engine", e.Engine),
+            KeyValuePair.Create<string, string?>($"Connections:{e.Alias}:ConnectionString", e.ConnectionString),
+        }).ToDictionary());
+
+    [Fact]
+    public void Load_merges_appsettings_and_the_file_by_alias()
+    {
+        var file = WriteFile(Connections($$""" "sql": { "Engine": "SqlServer", "ConnectionString": "{{SqlString}}" } """));
+
+        var set = ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), file);
+
+        Assert.Equal(["pg", "sql"], set.Connections.Keys.Order());
+        Assert.Equal(DatabaseEngine.Postgres, set.Connections["pg"].Engine);
+        Assert.Equal(SqlString, set.Connections["sql"].ConnectionString);
+        Assert.Equal((1, 1), (set.FromAppsettings, set.FromFile));
+        Assert.Empty(set.Replaced);
+    }
+
+    [Fact]
+    public void Load_lets_the_file_win_on_the_same_alias_and_reports_it()
+    {
+        var file = WriteFile(Connections($$""" "DB": { "Engine": "SqlServer", "ConnectionString": "{{SqlString}}" } """));
+
+        var set = ConnectionRegistry.Load(Appsettings(("db", "Postgres", PgString)), file);
+
+        var only = Assert.Single(set.Connections);
+        Assert.Equal(DatabaseEngine.SqlServer, only.Value.Engine);
+        Assert.Equal(SqlString, only.Value.ConnectionString);
+        Assert.Equal(["DB"], set.Replaced);
+    }
+
+    [Fact]
+    public void Load_with_empty_appsettings_takes_the_file_alone()
+    {
+        var file = WriteFile(Connections($$""" "pg": { "Engine": "Postgres", "ConnectionString": "{{PgString}}" } """));
+
+        var set = ConnectionRegistry.Load(InMemory(new()), file);
+
+        Assert.Equal(["pg"], set.Connections.Keys);
+    }
+
+    [Fact]
+    public void Load_without_a_file_takes_appsettings_alone_as_before()
+    {
+        var set = ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), connectionsFile: null);
+
+        Assert.Equal(["pg"], set.Connections.Keys);
+        Assert.Equal((1, 0), (set.FromAppsettings, set.FromFile));
+    }
+
+    [Fact]
+    public void Load_with_no_connections_anywhere_fails_loudly_and_says_how_to_fix_it()
+    {
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.Load(InMemory(new()), connectionsFile: null));
+
+        Assert.Contains("No connections configured", ex.Message);
+        Assert.Contains("--connections", ex.Message);
+    }
+
+    [Fact]
+    public void Load_still_fails_on_an_incomplete_appsettings_connection_even_with_a_good_file()
+    {
+        var file = WriteFile(Connections($$""" "pg": { "Engine": "Postgres", "ConnectionString": "{{PgString}}" } """));
+        var appsettings = InMemory(new() { ["Connections:sql:ConnectionString"] = SqlString });
+
+        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.Load(appsettings, file));
+
+        Assert.Contains("'sql' in appsettings.json has no Engine", ex.Message);
+        Assert.DoesNotContain("marker-7f3a", ex.Message);
+    }
+
+    [Fact]
+    public void Load_still_fails_when_the_picked_file_is_missing_or_has_no_connections()
+    {
+        Assert.Throws<FileNotFoundException>(
+            () => ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), Path.Combine(_dir, "absent.json")));
+
+        var empty = WriteFile("""{ "Connections": { } }""");
+        Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.Load(Appsettings(("pg", "Postgres", PgString)), empty));
+    }
+
+    [Fact]
+    public void The_package_appsettings_has_no_connections_and_routes_logs_away_from_stdout()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "package-appsettings.json");
+        var root = new ConfigurationBuilder().AddJsonFile(path, optional: false).Build();
+
+        Assert.False(root.GetSection("Connections").GetChildren().Any());
+        Assert.Equal("Verbose", root["Serilog:WriteTo:0:Args:standardErrorFromLevel"]);
+        Assert.Equal("Console", root["Serilog:WriteTo:0:Name"]);
+    }
+
     private static IConfigurationSection InMemory(Dictionary<string, string?> values) =>
         new ConfigurationBuilder().AddInMemoryCollection(values).Build().GetSection("Connections");
 }

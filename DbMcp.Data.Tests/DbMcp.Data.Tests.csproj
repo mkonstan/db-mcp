@@ -20,6 +20,10 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The appsettings.json the extension package ships; a test checks it holds no connections. -->
+    <None Include="..\mcpb\appsettings.json" Link="package-appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\DbMcp.Data\DbMcp.Data.csproj" />
     <!-- Server reference for InstallerTests (Installer lives in DbMcp.Server). -->
     <ProjectReference Include="..\DbMcp.Server\DbMcp.Server.csproj" />

@@ -4,7 +4,7 @@
   "display_name": "Database MCP",
   "version": "0.0.0",
   "description": "Introspect and query SQL Server and PostgreSQL databases from Claude.",
-  "long_description": "Lists connections, schemas and tables, describes a table's columns, keys and indexes, runs read-only queries, and runs DDL/DML statements or .sql files. Connections come from a JSON file you choose: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" | \"SqlServer\", \"ConnectionString\": \"...\" } } }.",
+  "long_description": "Lists connections, schemas and tables, describes a table's columns, keys and indexes, runs read-only queries, and runs DDL/DML statements or .sql files. Connections come from the JSON file you pick in the extension settings, in the same shape as appsettings.json: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" | \"SqlServer\", \"ConnectionString\": \"...\" } } }. They are added to any in the extension's own appsettings.json (shipped empty); on the same alias, your file wins.",
   "author": {
     "name": "mkonstan",
     "url": "https://github.com/mkonstan"
@@ -40,8 +40,9 @@
     "connections_file": {
       "type": "file",
       "title": "Connections file",
-      "description": "JSON file listing your connections: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" or \"SqlServer\", \"ConnectionString\": \"...\" } } }. It stays on your computer; the extension reads it at start.",
-      "required": true
+      "description": "JSON file listing your connections: { \"Connections\": { \"<alias>\": { \"Engine\": \"Postgres\" or \"SqlServer\", \"ConnectionString\": \"...\" } } }. It stays on your computer, outside the extension (an extension update replaces the extension's own files), and is read at start.",
+      "required": false,
+      "default": ""
     }
   }
 }
