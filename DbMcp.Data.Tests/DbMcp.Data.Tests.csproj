@@ -21,7 +21,10 @@
     <None Include="..\mcpb\appsettings.json" Link="package-appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\DbMcp.Data\DbMcp.Data.csproj" />
+    <ProjectReference Include="..\DbMcp.Core\DbMcp.Core.csproj" />
+    <ProjectReference Include="..\DbMcp.Data.SqlServer\DbMcp.Data.SqlServer.csproj" />
+    <ProjectReference Include="..\DbMcp.Data.PostgreSql\DbMcp.Data.PostgreSql.csproj" />
+    <ProjectReference Include="..\DbMcp.Data.Snowflake\DbMcp.Data.Snowflake.csproj" />
     <!-- Server reference for InstallerTests (Installer lives in DbMcp.Server). -->
     <ProjectReference Include="..\DbMcp.Server\DbMcp.Server.csproj" />
   </ItemGroup>

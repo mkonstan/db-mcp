@@ -1,11 +1,12 @@
 using System.Data.Common;
-using DbMcp.Data.Configuration;
+using DbMcp.Core.Configuration;
+using DbMcp.Core.Engines;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 using Polly;
 using Polly.Retry;
 
-namespace DbMcp.Data.Providers;
+namespace DbMcp.Data.PostgreSql;
 
 public sealed class PostgresEngine : IDbEngine
 {
@@ -13,6 +14,8 @@ public sealed class PostgresEngine : IDbEngine
         "PostgreSQL: write PostgreSQL SQL (procedural code is PL/pgSQL). Use LIMIT n, \"double quotes\" for "
         + "identifiers (unquoted names fold to lower case), now(), ::type casts, ILIKE for case-insensitive match; "
         + "tables are schema.table (default schema public).";
+
+    public string DatabaseName(string connectionString) => new NpgsqlConnectionStringBuilder(connectionString).Database ?? "";
 
     public DbConnection CreateConnection(string connectionString)
         => new NpgsqlConnection(connectionString);

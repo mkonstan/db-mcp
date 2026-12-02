@@ -1,5 +1,9 @@
-using DbMcp.Data.Configuration;
-using DbMcp.Data.Services;
+using DbMcp.Core.Engines;
+using DbMcp.Data.PostgreSql;
+using DbMcp.Data.Snowflake;
+using DbMcp.Data.SqlServer;
+using DbMcp.Core.Configuration;
+using DbMcp.Core.Services;
 using DbMcp.Server;
 using DbMcp.Server.Tools;
 using Microsoft.Extensions.Configuration;
@@ -125,8 +129,17 @@ try
         .GetSection("Database")
         .Get<DatabaseSettings>() ?? new DatabaseSettings();
 
+    // The engines this server offers. (H2-e replaces this table with one registration line per engine package.)
+    var engines = new Dictionary<DatabaseEngine, IDbEngine>
+    {
+        [DatabaseEngine.Postgres] = new PostgresEngine(),
+        [DatabaseEngine.SqlServer] = new SqlServerEngine(),
+        [DatabaseEngine.Snowflake] = new SnowflakeEngine()
+    };
+
     builder.Services.AddSingleton(sp => new DatabaseService(
         connections,
+        engines,
         sp.GetRequiredService<ILogger<DatabaseService>>(),
         resilienceSettings,
         databaseSettings

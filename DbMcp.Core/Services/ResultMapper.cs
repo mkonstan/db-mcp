@@ -1,4 +1,4 @@
-namespace DbMcp.Data.Services;
+namespace DbMcp.Core.Services;
 
 /// <summary>
 /// Copies Dapper's <c>DapperRow</c> rows (from <c>QueryAsync</c> introspection paths and the

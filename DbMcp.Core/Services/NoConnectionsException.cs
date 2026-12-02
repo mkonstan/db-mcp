@@ -1,4 +1,4 @@
-namespace DbMcp.Data.Services;
+namespace DbMcp.Core.Services;
 
 /// <summary>A tool was called while no connection is configured.</summary>
 /// <remarks>The server catches this and answers with how to configure connections; the data layer does not

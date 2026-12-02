@@ -1,5 +1,5 @@
 using System.Text.Json;
-using DbMcp.Data.Configuration;
+using DbMcp.Core.Configuration;
 using Microsoft.Extensions.Configuration;
 
 namespace DbMcp.Server;

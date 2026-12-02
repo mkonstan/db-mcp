@@ -1,6 +1,7 @@
-using DbMcp.Data.Configuration;
-using DbMcp.Data.Providers;
-using DbMcp.Data.Services;
+using DbMcp.Core.Configuration;
+using DbMcp.Core.Engines;
+using DbMcp.Data.Snowflake;
+using DbMcp.Core.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Snowflake.Data.Client;
 
@@ -85,9 +86,9 @@ public class SnowflakeEngineTests
     [Fact]
     public void A_snowflake_connection_reports_its_database_from_db()
     {
-        var entry = new ConnectionEntry { Engine = DatabaseEngine.Snowflake, ConnectionString = "account=acme;user=u;password=p;db=SALES_DB;schema=PUBLIC" };
+        var connectionString = "account=acme;user=u;password=p;db=SALES_DB;schema=PUBLIC";
 
-        Assert.Equal("SALES_DB", entry.GetDatabaseName());
+        Assert.Equal("SALES_DB", _engine.DatabaseName(connectionString));
     }
 
     [Fact]
@@ -95,6 +96,7 @@ public class SnowflakeEngineTests
     {
         var svc = new DatabaseService(
             new() { ["sf"] = new() { Engine = DatabaseEngine.Snowflake, ConnectionString = "account=acme;user=u;password=p;db=SALES_DB" } },
+            TestEngines.All,
             NullLogger<DatabaseService>.Instance, new ResilienceSettings(), new DatabaseSettings());
 
         var only = Assert.Single(svc.ListConnections());

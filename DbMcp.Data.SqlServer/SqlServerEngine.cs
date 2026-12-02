@@ -1,11 +1,12 @@
 using System.Data.Common;
-using DbMcp.Data.Configuration;
+using DbMcp.Core.Configuration;
+using DbMcp.Core.Engines;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
 
-namespace DbMcp.Data.Providers;
+namespace DbMcp.Data.SqlServer;
 
 public sealed class SqlServerEngine : IDbEngine
 {
@@ -13,6 +14,8 @@ public sealed class SqlServerEngine : IDbEngine
         "Microsoft SQL Server: write T-SQL. Use TOP n (not LIMIT), [square brackets] for identifiers, GETDATE(), "
         + "ISNULL/COALESCE; tables are schema.table (default schema dbo). In execute_nonquery/execute_script, "
         + "pass batchSeparator \"GO\" to run scripts with GO lines.";
+
+    public string DatabaseName(string connectionString) => new SqlConnectionStringBuilder(connectionString).InitialCatalog;
 
     public DbConnection CreateConnection(string connectionString)
         => new SqlConnection(connectionString);

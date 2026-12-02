@@ -1,5 +1,5 @@
-using DbMcp.Data.Configuration;
-using DbMcp.Data.Services;
+using DbMcp.Core.Configuration;
+using DbMcp.Core.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DbMcp.Data.Tests;
@@ -24,6 +24,7 @@ public class DatabaseServiceTests
 
         return new DatabaseService(
             connections,
+            TestEngines.All,
             NullLogger<DatabaseService>.Instance,
             new ResilienceSettings(),
             new DatabaseSettings());

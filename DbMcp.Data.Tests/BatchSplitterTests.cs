@@ -1,4 +1,4 @@
-using DbMcp.Data.Services;
+using DbMcp.Core.Services;
 
 namespace DbMcp.Data.Tests;
 

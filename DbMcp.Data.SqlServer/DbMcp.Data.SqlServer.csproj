@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The SQL Server engine: T-SQL introspection and SqlClient's transient-error retry. -->
+  <PropertyGroup>
+    <RootNamespace>DbMcp.Data.SqlServer</RootNamespace>
+    <AssemblyName>DbMcp.Data.SqlServer</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <!-- SqlClient 6.0.1 brings Pkcs 9.0.0 (CVE-2026-84008, CVE-2026-70162); the patched version is pinned centrally. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DbMcp.Core\DbMcp.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DbMcp.Data.Tests" />
+  </ItemGroup>
+</Project>

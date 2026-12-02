@@ -695,15 +695,33 @@
         "resolved": "2.10.1",
         "contentHash": "+BHtb+YzcZ8uV9KVxjQE2uq7CJoYfd1q9gDuU2lx+wrrUppsj41lm2/uYQKTchz5Cs0pzvhf8t71bScDKVi8zA=="
       },
-      "dbmcp.data": {
+      "dbmcp.core": {
         "type": "Project",
         "dependencies": {
           "Dapper": "[2.1.72, )",
-          "Microsoft.Data.SqlClient": "[6.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.5, )",
-          "Npgsql": "[9.0.3, )",
-          "Polly": "[8.5.2, )",
-          "Snowflake.Data": "[6.5.0, )",
+          "Polly": "[8.5.2, )"
+        }
+      },
+      "dbmcp.data.postgresql": {
+        "type": "Project",
+        "dependencies": {
+          "DbMcp.Core": "[1.0.0, )",
+          "Npgsql": "[9.0.3, )"
+        }
+      },
+      "dbmcp.data.snowflake": {
+        "type": "Project",
+        "dependencies": {
+          "DbMcp.Core": "[1.0.0, )",
+          "Snowflake.Data": "[6.5.0, )"
+        }
+      },
+      "dbmcp.data.sqlserver": {
+        "type": "Project",
+        "dependencies": {
+          "DbMcp.Core": "[1.0.0, )",
+          "Microsoft.Data.SqlClient": "[6.0.1, )",
           "System.Security.Cryptography.Pkcs": "[9.0.21, )"
         }
       },

@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using DbMcp.Data.Models;
-using DbMcp.Data.Services;
+using DbMcp.Core.Models;
+using DbMcp.Core.Services;
 using ModelContextProtocol.Server;
 
 namespace DbMcp.Server.Tools;

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace DbMcp.Data.Services;
+namespace DbMcp.Core.Services;
 
 /// <summary>
 /// Splits SQL text into batches on lines that equal a caller-supplied token.

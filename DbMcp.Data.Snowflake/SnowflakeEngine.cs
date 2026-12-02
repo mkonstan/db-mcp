@@ -1,11 +1,12 @@
 using System.Data.Common;
 using System.Text.RegularExpressions;
-using DbMcp.Data.Configuration;
+using DbMcp.Core.Configuration;
+using DbMcp.Core.Engines;
 using Microsoft.Extensions.Logging;
 using Polly;
 using Snowflake.Data.Client;
 
-namespace DbMcp.Data.Providers;
+namespace DbMcp.Data.Snowflake;
 
 /// <summary>Snowflake: the schema-browsing SQL for one Snowflake database (the connection string's <c>db=</c>).</summary>
 /// <remarks>
@@ -35,6 +36,12 @@ public sealed partial class SnowflakeEngine : IDbEngine
         + "use LIMIT n, QUALIFY for window filters, CURRENT_TIMESTAMP(), :: or TRY_CAST casts, and "
         + "LATERAL FLATTEN / col:path for semi-structured VARIANT data; tables are database.schema.table. "
         + "Queries run on the connection's warehouse.";
+
+    /// <remarks>Snowflake names the database with the key <c>db=</c>.</remarks>
+    public string DatabaseName(string connectionString) =>
+        new DbConnectionStringBuilder { ConnectionString = connectionString }.TryGetValue("db", out var db)
+            ? db?.ToString() ?? ""
+            : "";
 
     public DbConnection CreateConnection(string connectionString)
         => new SnowflakeDbConnection { ConnectionString = connectionString };

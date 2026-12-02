@@ -1,4 +1,4 @@
-using DbMcp.Data.Configuration;
+using DbMcp.Core.Configuration;
 using DbMcp.Server;
 using Microsoft.Extensions.Configuration;
 

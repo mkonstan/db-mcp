@@ -692,22 +692,43 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
-      "dbmcp.data": {
+      "dbmcp.core": {
         "type": "Project",
         "dependencies": {
           "Dapper": "[2.1.72, )",
-          "Microsoft.Data.SqlClient": "[6.0.1, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.5, )",
-          "Npgsql": "[9.0.3, )",
-          "Polly": "[8.5.2, )",
-          "Snowflake.Data": "[6.5.0, )",
+          "Polly": "[8.5.2, )"
+        }
+      },
+      "dbmcp.data.postgresql": {
+        "type": "Project",
+        "dependencies": {
+          "DbMcp.Core": "[1.0.0, )",
+          "Npgsql": "[9.0.3, )"
+        }
+      },
+      "dbmcp.data.snowflake": {
+        "type": "Project",
+        "dependencies": {
+          "DbMcp.Core": "[1.0.0, )",
+          "Snowflake.Data": "[6.5.0, )"
+        }
+      },
+      "dbmcp.data.sqlserver": {
+        "type": "Project",
+        "dependencies": {
+          "DbMcp.Core": "[1.0.0, )",
+          "Microsoft.Data.SqlClient": "[6.0.1, )",
           "System.Security.Cryptography.Pkcs": "[9.0.21, )"
         }
       },
       "dbmcp.server": {
         "type": "Project",
         "dependencies": {
-          "DbMcp.Data": "[1.0.0, )",
+          "DbMcp.Core": "[1.0.0, )",
+          "DbMcp.Data.PostgreSql": "[1.0.0, )",
+          "DbMcp.Data.Snowflake": "[1.0.0, )",
+          "DbMcp.Data.SqlServer": "[1.0.0, )",
           "Microsoft.Extensions.Configuration.Binder": "[9.0.9, )",
           "Microsoft.Extensions.Hosting": "[9.0.9, )",
           "ModelContextProtocol": "[1.2.0, )",

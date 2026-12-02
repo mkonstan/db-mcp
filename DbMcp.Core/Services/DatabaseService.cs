@@ -1,10 +1,10 @@
 using Dapper;
-using DbMcp.Data.Configuration;
-using DbMcp.Data.Providers;
+using DbMcp.Core.Configuration;
+using DbMcp.Core.Engines;
 using Microsoft.Extensions.Logging;
 using Polly;
 
-namespace DbMcp.Data.Services;
+namespace DbMcp.Core.Services;
 
 public sealed class DatabaseService
 {
@@ -14,8 +14,11 @@ public sealed class DatabaseService
     private readonly Dictionary<string, ResiliencePipeline> _pipelines = new(StringComparer.OrdinalIgnoreCase);
     private readonly int _commandTimeoutSeconds;
 
+    /// <param name="engines">The engines the host registered, by the name a connection gives in <c>Engine</c>. Core
+    /// knows no driver: each engine lives in its own package, so the host decides which ones exist.</param>
     public DatabaseService(
         Dictionary<string, ConnectionEntry> connections,
+        IReadOnlyDictionary<DatabaseEngine, IDbEngine> engines,
         ILogger<DatabaseService> logger,
         ResilienceSettings resilienceSettings,
         DatabaseSettings databaseSettings)
@@ -26,19 +29,13 @@ public sealed class DatabaseService
 
         foreach (var (alias, entry) in connections)
         {
-            var engine = CreateEngine(entry.Engine);
+            var engine = engines.TryGetValue(entry.Engine, out var registered)
+                ? registered
+                : throw new ArgumentException($"Unsupported database engine: {entry.Engine}");
             _engines[alias] = engine;
             _pipelines[alias] = engine.BuildResiliencePipeline(resilienceSettings, databaseSettings, logger);
         }
     }
-
-    private static IDbEngine CreateEngine(DatabaseEngine engine) => engine switch
-    {
-        DatabaseEngine.Postgres => new PostgresEngine(),
-        DatabaseEngine.SqlServer => new SqlServerEngine(),
-        DatabaseEngine.Snowflake => new SnowflakeEngine(),
-        _ => throw new ArgumentException($"Unsupported database engine: {engine}")
-    };
 
     private static void RequireNotEmpty(string? value, string paramName)
     {
@@ -80,7 +77,7 @@ public sealed class DatabaseService
             {
                 ["name"] = alias,
                 ["engine"] = entry.Engine.ToString(),
-                ["database"] = entry.GetDatabaseName(),
+                ["database"] = _engines[alias].DatabaseName(entry.ConnectionString),
                 ["dialect"] = _engines[alias].Dialect
             });
         }

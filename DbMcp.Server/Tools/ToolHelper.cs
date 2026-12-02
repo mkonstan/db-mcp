@@ -1,4 +1,4 @@
-using DbMcp.Data.Services;
+using DbMcp.Core.Services;
 using ModelContextProtocol;
 
 namespace DbMcp.Server.Tools;

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Snowflake engine: information_schema introspection, SHOW keys, no indexes. -->
+  <PropertyGroup>
+    <RootNamespace>DbMcp.Data.Snowflake</RootNamespace>
+    <AssemblyName>DbMcp.Data.Snowflake</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Snowflake.Data" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DbMcp.Core\DbMcp.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DbMcp.Data.Tests" />
+  </ItemGroup>
+</Project>

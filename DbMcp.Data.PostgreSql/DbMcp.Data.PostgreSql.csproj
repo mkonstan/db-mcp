@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The PostgreSQL engine: catalog introspection and Npgsql's transient-error retry. -->
+  <PropertyGroup>
+    <RootNamespace>DbMcp.Data.PostgreSql</RootNamespace>
+    <AssemblyName>DbMcp.Data.PostgreSql</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DbMcp.Core\DbMcp.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DbMcp.Data.Tests" />
+  </ItemGroup>
+</Project>

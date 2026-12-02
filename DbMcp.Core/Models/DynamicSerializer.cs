@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace DbMcp.Data.Models;
+namespace DbMcp.Core.Models;
 
 /// <summary>
 /// Serializes the model-facing result dictionaries to JSON. Two option sets, deliberately split by

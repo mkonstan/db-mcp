@@ -1,6 +1,6 @@
 using System.Text.Json;
-using DbMcp.Data.Models;
-using DbMcp.Data.Services;
+using DbMcp.Core.Models;
+using DbMcp.Core.Services;
 
 namespace DbMcp.Data.Tests;
 

@@ -1,15 +1,19 @@
 using System.Data.Common;
-using DbMcp.Data.Configuration;
+using DbMcp.Core.Configuration;
 using Microsoft.Extensions.Logging;
 using Polly;
 
-namespace DbMcp.Data.Providers;
+namespace DbMcp.Core.Engines;
 
 public interface IDbEngine
 {
     /// <summary>What database this is and which SQL dialect to write for it, shown with each connection in
     /// list_connections so the model writes the right SQL on the first try (Max, 2026-12-01 22:17).</summary>
     string Dialect { get; }
+
+    /// <summary>The database a connection string points at, for list_connections; each driver names it its own way
+    /// (SQL Server Initial Catalog, PostgreSQL Database, Snowflake db).</summary>
+    string DatabaseName(string connectionString);
 
     DbConnection CreateConnection(string connectionString);
     string ListSchemasSql { get; }

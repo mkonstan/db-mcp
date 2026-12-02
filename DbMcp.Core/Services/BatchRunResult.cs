@@ -1,4 +1,4 @@
-namespace DbMcp.Data.Services;
+namespace DbMcp.Core.Services;
 
 /// <summary>
 /// Internal carrier between the shared batch-execution core and the two public methods that

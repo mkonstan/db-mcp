@@ -1,4 +1,4 @@
-namespace DbMcp.Data.Configuration;
+namespace DbMcp.Core.Configuration;
 
 public sealed record ResilienceSettings
 {
