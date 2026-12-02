@@ -31,6 +31,47 @@ public class EngineRegistryTests
         Assert.Throws<ArgumentException>(() => new EngineRegistry().AddEngine(new FakeEngine(name)));
 
     [Theory]
+    [InlineData(" Fake ")]
+    [InlineData("Fake ")]
+    public void An_engine_name_with_spaces_around_it_is_refused(string name)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => new EngineRegistry().AddEngine(new FakeEngine(name)));
+
+        Assert.Contains("must not start or end with spaces", ex.Message);
+    }
+
+    [Fact]
+    public void A_fourth_engine_is_read_from_config_and_listed_with_its_own_spelling()
+    {
+        var engines = TestEngines.All.AddEngine(new FakeEngine("Fake"));
+        var connections = ConnectionRegistry.FromSection(Section(("f", " fAKE ", "fake")), "appsettings.json", engines);
+        var svc = new DatabaseService(connections, engines, NullLogger<DatabaseService>.Instance,
+            new ResilienceSettings(), new DatabaseSettings());
+
+        Assert.Equal("Fake", connections["f"].Engine);
+        Assert.Equal("Fake", Assert.Single(svc.ListConnections())["engine"]);
+    }
+
+    [Fact]
+    public void An_unknown_engine_names_the_source_alias_and_registered_engines_but_not_the_connection_string()
+    {
+        var engines = new EngineRegistry().AddEngine(new FakeEngine("Fake")).AddEngine(new FakeEngine("Other"));
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ConnectionRegistry.FromSection(Section(("x", "Oracle", "Secret=marker123")), "picked.json", engines));
+
+        Assert.Contains("'x' in picked.json has unknown Engine 'Oracle' (one of: Fake, Other)", ex.Message);
+        Assert.DoesNotContain("marker123", ex.Message);
+    }
+
+    private static IConfigurationSection Section(params (string Alias, string Engine, string ConnectionString)[] entries) =>
+        new ConfigurationBuilder().AddInMemoryCollection(entries.SelectMany(e => new[]
+        {
+            new KeyValuePair<string, string?>($"Connections:{e.Alias}:Engine", e.Engine),
+            new KeyValuePair<string, string?>($"Connections:{e.Alias}:ConnectionString", e.ConnectionString)
+        })).Build().GetSection("Connections");
+
+    [Theory]
     [InlineData("Postgres")]
     [InlineData("postgres")]
     [InlineData(" POSTGRES ")]

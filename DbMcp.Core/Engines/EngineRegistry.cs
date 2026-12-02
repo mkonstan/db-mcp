@@ -17,12 +17,15 @@ public sealed class EngineRegistry
     private readonly Dictionary<string, IDbEngine> engines = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Adds an engine under its own name.</summary>
-    /// <exception cref="ArgumentException">The name is blank, or another engine already has it.</exception>
+    /// <exception cref="ArgumentException">The name is blank, has spaces around it, or another engine already has it.</exception>
     public EngineRegistry AddEngine(IDbEngine engine)
     {
         ArgumentNullException.ThrowIfNull(engine);
         if (string.IsNullOrWhiteSpace(engine.Name))
             throw new ArgumentException("An engine's Name must contain a non-whitespace character.", nameof(engine));
+        // Lookups trim what config wrote, so a name with spaces around it could never be found (GPT review 2026-12-02).
+        if (engine.Name != engine.Name.Trim())
+            throw new ArgumentException($"An engine's Name must not start or end with spaces: '{engine.Name}'.", nameof(engine));
         if (!engines.TryAdd(engine.Name, engine))
             throw new ArgumentException($"An engine named '{engine.Name}' is already registered.", nameof(engine));
         return this;
