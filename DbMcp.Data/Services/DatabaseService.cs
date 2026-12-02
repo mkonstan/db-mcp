@@ -45,9 +45,17 @@ public sealed class DatabaseService
             throw new ArgumentException($"'{paramName}' is required and cannot be empty", paramName);
     }
 
+    /// <summary>Every tool needs a connection, so with none configured each one says so instead of
+    /// answering empty or "not found" (Max, 2026-12-01 21:28: start without connections, fail on use).</summary>
+    private void RequireConnections()
+    {
+        if (_connections.Count == 0) throw new NoConnectionsException();
+    }
+
     private (IDbEngine engine, string connectionString) ResolveConnection(string alias)
     {
         RequireNotEmpty(alias, "connection");
+        RequireConnections();
 
         if (!_connections.TryGetValue(alias, out var entry))
         {
@@ -63,6 +71,7 @@ public sealed class DatabaseService
 
     public List<Dictionary<string, object?>> ListConnections()
     {
+        RequireConnections();
         var result = new List<Dictionary<string, object?>>();
         foreach (var (alias, entry) in _connections)
         {

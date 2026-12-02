@@ -160,4 +160,30 @@ public class DatabaseServiceTests
 
         Assert.DoesNotContain("at least 2", ex.Message);
     }
+
+    // --- No connections configured (Max, 2026-12-01 21:28): the server starts, every tool says so ---
+
+    [Fact]
+    public void With_no_connections_the_service_builds_without_touching_a_database()
+    {
+        Assert.NotNull(CreateService(new Dictionary<string, ConnectionEntry>()));
+    }
+
+    [Fact]
+    public void With_no_connections_list_connections_fails_instead_of_answering_empty()
+    {
+        var svc = CreateService(new Dictionary<string, ConnectionEntry>());
+
+        Assert.Throws<NoConnectionsException>(() => svc.ListConnections());
+    }
+
+    [Fact]
+    public async Task With_no_connections_a_connection_tool_fails_before_looking_up_the_alias()
+    {
+        var svc = CreateService(new Dictionary<string, ConnectionEntry>());
+
+        await Assert.ThrowsAsync<NoConnectionsException>(() => svc.ListSchemasAsync("anything", CancellationToken.None));
+        await Assert.ThrowsAsync<NoConnectionsException>(
+            () => svc.ExecuteQueryAsync("anything", "SELECT 1", CancellationToken.None));
+    }
 }

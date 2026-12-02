@@ -110,9 +110,9 @@ try
         .WithTools<SchemaTools>()
         .WithTools<QueryTools>();
 
-    // Eager, fail-loud config binding (§19.1): an incomplete connection, or no
-    // connection at all, is a config error that must stop the server at boot — not
-    // yield a server whose every tool call fails. appsettings.json plus the
+    // Eager, fail-loud config binding (§19.1): an incomplete connection is a config
+    // error that stops the server at boot. No connection at all is allowed (a new
+    // extension starts before a file is picked); each tool then says how to fix it. appsettings.json plus the
     // --connections file, merged by alias (the file wins on the same alias).
     var connectionSet = ConnectionRegistry.Load(builder.Configuration.GetSection("Connections"), arguments.ConnectionsFile);
     var connections = connectionSet.Connections;
@@ -147,6 +147,8 @@ try
     Log.Information(
         "dbmcp stdio server starting — {Count} connections ({FromAppsettings} from appsettings.json, {FromFile} from {File})",
         connections.Count, connectionSet.FromAppsettings, connectionSet.FromFile, arguments.ConnectionsFile ?? "no connections file");
+    if (connections.Count == 0)
+        Log.Warning("No connections configured; every tool will answer with how to configure them");
     foreach (var alias in connectionSet.Replaced)
         Log.Warning("Connection '{Alias}' is in both appsettings.json and the connections file; the file's is used", alias);
 

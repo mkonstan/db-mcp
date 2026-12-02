@@ -56,7 +56,8 @@ public static class ConnectionRegistry
     /// The extension package ships a clean appsettings.json whose <c>Connections</c> section is normally empty;
     /// the user's own connections live in a file outside the package, which Claude Desktop replaces on every
     /// extension update (Max, 2026-12-01 20:22). So here, unlike <see cref="FromSection"/>, an empty or missing
-    /// appsettings section is fine, as long as the two sources together give at least one connection.
+    /// appsettings section is fine, and so is no connection at all: a freshly installed extension must start
+    /// before the user has picked a file, and every tool then says how to configure one (Max, 2026-12-01 21:28).
     /// </para>
     /// <para>
     /// The same alias in both: the file wins, as later .NET configuration sources override earlier ones, and
@@ -66,19 +67,14 @@ public static class ConnectionRegistry
     /// <param name="appsettings">The <c>Connections</c> section of appsettings.json.</param>
     /// <param name="connectionsFile">The picked connections file, or <see langword="null"/> when none was picked.</param>
     /// <exception cref="FileNotFoundException">The picked file does not exist.</exception>
-    /// <exception cref="InvalidOperationException">A connection is incomplete, the picked file is not valid JSON or has
-    /// no connections, or neither source has any connection.</exception>
+    /// <exception cref="InvalidOperationException">A connection is incomplete, or the picked file is not valid JSON or
+    /// has no connections.</exception>
     public static ConnectionSet Load(IConfigurationSection appsettings, string? connectionsFile)
     {
         var fromAppsettings = appsettings.GetChildren().Any()
             ? FromSection(appsettings, AppsettingsName)
             : [];
         var fromFile = connectionsFile is null ? [] : FromFile(connectionsFile);
-
-        if (fromAppsettings.Count == 0 && fromFile.Count == 0)
-            throw new InvalidOperationException(
-                $"No connections configured: {AppsettingsName} has none and no connections file was given. "
-                + "Pick a connections file in the extension's settings, or start the server with --connections <file>.");
 
         // Configuration keys ignore case, so aliases that differ only in case are the same alias.
         var merged = new Dictionary<string, ConnectionEntry>(fromAppsettings, StringComparer.OrdinalIgnoreCase);

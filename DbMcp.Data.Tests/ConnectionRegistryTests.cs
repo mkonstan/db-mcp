@@ -245,12 +245,11 @@ public class ConnectionRegistryTests : IDisposable
     }
 
     [Fact]
-    public void Load_with_no_connections_anywhere_fails_loudly_and_says_how_to_fix_it()
+    public void Load_with_no_connections_anywhere_starts_empty_so_a_new_extension_can_start()
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => ConnectionRegistry.Load(InMemory(new()), connectionsFile: null));
+        var set = ConnectionRegistry.Load(InMemory(new()), connectionsFile: null);
 
-        Assert.Contains("No connections configured", ex.Message);
-        Assert.Contains("--connections", ex.Message);
+        Assert.Empty(set.Connections);
     }
 
     [Fact]

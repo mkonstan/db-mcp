@@ -1,14 +1,31 @@
+using DbMcp.Data.Services;
 using ModelContextProtocol;
 
 namespace DbMcp.Server.Tools;
 
 internal static class ToolHelper
 {
+    /// <summary>What a tool answers while no connection is configured: what to do and what the file must hold,
+    /// so the model calling the tool can tell the user exactly how to fix it.</summary>
+    public const string NoConnectionsGuidance =
+        "No database connections have been configured. "
+        + "To fix: in Claude Desktop open Settings > Extensions > Database MCP > Configure, pick a connections file, "
+        + "save, then restart the extension (outside Claude Desktop, start the server with --connections <file>, "
+        + "or add the connections to the appsettings.json next to the server). "
+        + "The connections file is JSON in the same shape as appsettings.json: "
+        + "{ \"Connections\": { \"<alias>\": { \"Engine\": \"SqlServer\" or \"Postgres\", \"ConnectionString\": \"<connection string>\" } } }. "
+        + "Each alias becomes a connection name for the tools; add as many as needed. "
+        + "An existing db-mcp appsettings.json can be picked as it is: only its Connections section is read.";
+
     public static async Task<string> RunAsync(Func<Task<string>> body)
     {
         try
         {
             return await body();
+        }
+        catch (NoConnectionsException)
+        {
+            throw new McpException(NoConnectionsGuidance);
         }
         catch (McpException)
         {
