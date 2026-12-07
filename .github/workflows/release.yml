@@ -30,11 +30,17 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path publish/* -DestinationPath "dbmcp-${{ github.ref_name }}-win-x64.zip" -Force
 
-      - name: Create GitHub Release with the zip asset
+      # The same server as a .NET tool package (framework-dependent, any OS with .NET 10), for dnx and the
+      # Claude Code plugin. Attached to the release only; publishing to nuget.org is a separate, manual step.
+      - name: Pack the .NET tool
+        run: dotnet pack DbMcp.Server/DbMcp.Server.csproj -c Release -p:DbMcpTool=true -o artifacts/tool-feed
+
+      - name: Create GitHub Release with the zip and the tool package
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "${{ github.ref_name }}"
-          "dbmcp-${{ github.ref_name }}-win-x64.zip"
-          --title "dbmcp ${{ github.ref_name }}"
-          --generate-notes
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          $nupkg = "artifacts/tool-feed/DbMcp.Server.$version.nupkg"
+          if (-not (Test-Path $nupkg)) { throw "tool package $nupkg not found: MinVer version differs from the tag" }
+          gh release create "${{ github.ref_name }}" "dbmcp-${{ github.ref_name }}-win-x64.zip" $nupkg --title "dbmcp ${{ github.ref_name }}" --generate-notes
