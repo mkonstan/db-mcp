@@ -1,0 +1,41 @@
+{
+  "name": "dbmcp",
+  "version": "0.3.1",
+  "description": "Database MCP server for SQL Server, PostgreSQL and Snowflake: list connections, schemas and tables, describe tables, run queries and scripts. Runs the DbMcp.Server .NET tool (needs the .NET 10 runtime).",
+  "author": {
+    "name": "mkonstan"
+  },
+  "repository": "https://github.com/mkonstan/db-mcp",
+  "keywords": [
+    "database",
+    "sql",
+    "sqlserver",
+    "postgresql",
+    "snowflake",
+    "mcp"
+  ],
+  "userConfig": {
+    "connections_file": {
+      "type": "file",
+      "title": "Connections file",
+      "description": "A JSON file with your database connections ({\"Connections\": {\"alias\": {\"Engine\": \"SqlServer\", \"ConnectionString\": \"...\"}}}). Keep it outside any repository. Leave empty to start with no connections of your own.",
+      "required": false
+    }
+  },
+  "mcpServers": {
+    "dbmcp": {
+      "command": "dotnet",
+      "args": [
+        "tool",
+        "execute",
+        "--yes",
+        "DbMcp.Server",
+        "--version",
+        "0.3.1",
+        "--",
+        "--connections",
+        "${user_config.connections_file}"
+      ]
+    }
+  }
+}
