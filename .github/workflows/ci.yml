@@ -26,3 +26,24 @@ jobs:
 
       - name: Test
         run: dotnet test db-mcp.sln -c Release --no-build --verbosity normal
+
+  # H3b: the .NET tool package must build and start on macOS too (the plugin and dnx paths). The server
+  # starts with the shipped placeholder connection and exits when stdin closes, so no database is needed.
+  tool-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Pack the .NET tool
+        run: dotnet pack DbMcp.Server/DbMcp.Server.csproj -c Release -p:DbMcpTool=true -o artifacts/tool-feed
+
+      - name: Start it once from the local feed
+        run: |
+          dotnet tool execute --yes --prerelease DbMcp.Server --source ./artifacts/tool-feed < /dev/null 2> start.log
+          grep -q "stdio server starting" start.log || { cat start.log; exit 1; }
