@@ -103,8 +103,10 @@
   </ItemGroup>
   <!-- After the Content items above: an Update only touches items that already exist. -->
   <ItemGroup Condition="'$(DbMcpTool)' == 'true'">
-    <!-- appsettings.json and the .bat files reach the tool folder as build output; Pack="false" keeps them out
-         of content/ and contentFiles/, which would push them into any project that referenced the package. -->
-    <Content Update="appsettings.json;register.bat;unregister.bat" Pack="false" />
+    <!-- The tool carries none of them. appsettings.json is this repo's developer file (it can name local
+         connections), and a tool user's connections come only from the connections file argument; the server starts with none.
+         The .bat files register the standalone exe, not the tool. CopyToPublishDirectory="Never" keeps them out of
+         tools/ (the tool is packed from publish output); Pack="false" keeps them out of content/ and contentFiles/. -->
+    <Content Update="appsettings.json;register.bat;unregister.bat" Pack="false" CopyToPublishDirectory="Never" />
   </ItemGroup>
 </Project>
