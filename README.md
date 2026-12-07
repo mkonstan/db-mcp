@@ -31,6 +31,58 @@ Connections live under `Connections` in `DbMcp.Server/appsettings.json`. The rep
 
 Keep real credentials out of source control — use `appsettings.Development.json` (gitignored) or environment-specific overrides for anything sensitive.
 
+### A connections file of your own
+
+Every install path below can also read your connections from a separate JSON file, passed as `--connections <file>`. Its connections are added to those in `appsettings.json`; where an alias appears in both, the file wins. Keep this file outside any repository, since it holds your credentials:
+
+```json
+{
+  "Connections": {
+    "my-sql": { "Engine": "SqlServer", "ConnectionString": "Server=localhost;Database=mydb;Trusted_Connection=True;TrustServerCertificate=True;" }
+  }
+}
+```
+
+A missing file, bad JSON or an incomplete connection stops the server with a message saying what to fix. With no connections at all, the server still starts, and every tool replies with how to configure them.
+
+## Install
+
+Four ways, all running the same server. Pick the one that matches your client.
+
+| Path | For | Needs |
+|------|-----|-------|
+| Claude Code plugin | Claude Code | .NET 10 runtime |
+| .NET tool (`dnx`) | any MCP client, Windows, macOS or Linux | .NET 10 runtime |
+| Claude Desktop extension (`.mcpb`) | Claude Desktop on Windows | nothing |
+| Standalone exe | any MCP client on Windows | nothing |
+
+### Claude Code plugin
+
+```
+/plugin marketplace add mkonstan/db-mcp
+/plugin install dbmcp@dbmcp
+```
+
+When you enable it, Claude Code asks for **Connections file**: pick your connections file, or leave it empty. The plugin starts the server with `dotnet tool execute DbMcp.Server`, so the first start downloads the package from NuGet.
+
+### .NET tool (`dnx`)
+
+Point your MCP client at the tool. It runs without a permanent install:
+
+```json
+{ "mcpServers": { "dbmcp": { "command": "dnx", "args": ["--yes", "DbMcp.Server", "--", "--connections", "/path/to/connections.json"] } } }
+```
+
+On Windows, a client that cannot start `dnx.cmd` can use `"command": "dotnet"` with `"args": ["tool", "execute", "--yes", "DbMcp.Server", "--", "--connections", "C:/path/to/connections.json"]`. To build the package yourself: `dotnet pack DbMcp.Server -c Release -p:DbMcpTool=true -o artifacts/tool-feed`, then add `--source artifacts/tool-feed`.
+
+### Claude Desktop extension (`.mcpb`)
+
+Download `dbmcp-<version>.mcpb` from the release and open it. Claude Desktop installs it and asks for the connections file in the extension's settings. To build it yourself, run `pack-mcpb.ps1` (it writes to `artifacts/`).
+
+### Standalone exe
+
+See [Build & publish](#build--publish) and [Register with a client](#register-with-a-client). Add `--connections <file>` to the command's arguments to use a connections file.
+
 ## Build & publish
 
 ```
