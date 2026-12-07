@@ -41,6 +41,9 @@
        self-contained win-x64 folder above, so publish, register.bat and the .mcpb are unchanged. -->
   <PropertyGroup Condition="'$(DbMcpTool)' == 'true'">
     <PackAsTool>true</PackAsTool>
+    <!-- Its own lock file: the tool restores without a runtime identifier, the default build with win-x64, and CI
+         restores in locked mode (NU1004 when one lock file is shared). -->
+    <NuGetLockFilePath>packages.tool.lock.json</NuGetLockFilePath>
     <ToolCommandName>dbmcp</ToolCommandName>
     <PackageId>DbMcp.Server</PackageId>
     <PackageType>McpServer</PackageType>
