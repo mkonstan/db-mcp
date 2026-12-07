@@ -1,0 +1,14 @@
+{
+  "name": "dbmcp",
+  "owner": {
+    "name": "mkonstan"
+  },
+  "description": "dbmcp: the Database MCP server as a Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "dbmcp",
+      "source": "./",
+      "description": "Database MCP server for SQL Server, PostgreSQL and Snowflake: list connections, schemas and tables, describe tables, run queries and scripts. Runs the DbMcp.Server .NET tool (needs the .NET 10 runtime)."
+    }
+  ]
+}
