@@ -25,16 +25,32 @@
          discovers sinks by scanning on-disk assemblies, which breaks under
          PublishSingleFile (the sink DLLs get bundled into the exe and can't be
          enumerated by name). The folder layout keeps Serilog.Sinks.* on disk. -->
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier Condition="'$(DbMcpTool)' != 'true'">win-x64</RuntimeIdentifier>
+    <SelfContained Condition="'$(DbMcpTool)' != 'true'">true</SelfContained>
 
     <!-- Fixed, easy-to-find package location: `src\publish\`, right next to the
          solution (db-mcp.sln lives in src\, NOT the repo root). PublishDir is
          relative to this .csproj, so `..\publish\` resolves up one level out of
          DbMcp.Server\ to src\publish\. `dotnet publish -c Release` always lands
          here — no -o flag to remember. This is a build output: gitignore it. -->
-    <PublishDir>..\publish\</PublishDir>
+    <PublishDir Condition="'$(DbMcpTool)' != 'true'">..\publish\</PublishDir>
   </PropertyGroup>
+  <!-- H3b: the same server as a .NET tool (NuGet), for `dnx DbMcp.Server` and the Claude Code plugin.
+       Only when packed with -p:DbMcpTool=true (pack-tool.ps1): framework-dependent and RID-agnostic, so one
+       package runs on Windows, macOS and Linux with the .NET 10 runtime. The default build stays the
+       self-contained win-x64 folder above, so publish, register.bat and the .mcpb are unchanged. -->
+  <PropertyGroup Condition="'$(DbMcpTool)' == 'true'">
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>dbmcp</ToolCommandName>
+    <PackageId>DbMcp.Server</PackageId>
+    <PackageType>McpServer</PackageType>
+    <Description>Database MCP server: list, describe and query SQL Server, PostgreSQL and Snowflake from an MCP client.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(DbMcpTool)' == 'true'">
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- Base ModelContextProtocol (NOT .AspNetCore): stdio transport needs only
          the base SDK + Microsoft.Extensions.Hosting. Do NOT pin System.Text.Json
@@ -81,5 +97,11 @@
          (Same copy mechanism as appsettings.json above.) -->
     <Content Include="register.bat" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="unregister.bat" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- After the Content items above: an Update only touches items that already exist. -->
+  <ItemGroup Condition="'$(DbMcpTool)' == 'true'">
+    <!-- appsettings.json and the .bat files reach the tool folder as build output; Pack="false" keeps them out
+         of content/ and contentFiles/, which would push them into any project that referenced the package. -->
+    <Content Update="appsettings.json;register.bat;unregister.bat" Pack="false" />
   </ItemGroup>
 </Project>
